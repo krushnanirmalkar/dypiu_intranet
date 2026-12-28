@@ -23,12 +23,14 @@ export const LoginPage: React.FC = () => {
             <img src="/DYPIU colour logo 1.png" alt="DYPIU Logo" className="h-14 sm:h-18 lg:h-20 w-auto object-contain" />
           </div>
 
-          {/* UniOne Brand Title */}
-          <div className="mt-2">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight">
-              <span className="text-[#050554]">Uni</span>
-              <span className="text-[#E85116]">One</span>
-            </h1>
+          {/* UniOne Brand Logo */}
+          <div className="mt-2 flex justify-center">
+            <h1 className="sr-only">UniOne</h1>
+            <img
+              src="/unione-logo.png"
+              alt="UniOne"
+              className="h-9 sm:h-10 lg:h-11 w-auto object-contain"
+            />
           </div>
 
           {/* Decorative Divider Line */}
