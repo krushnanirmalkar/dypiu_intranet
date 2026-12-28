@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  isGoogleChatConfigured,
+  sendGoogleChatMessage
+} from '../services/googleChatService';
 
 export interface ChatContact {
   id: string;
@@ -75,6 +79,17 @@ export const UniOneChatModal: React.FC<UniOneChatModalProps> = ({
     hostel: 2
   });
   const [msgs, setMsgs] = useState<Record<string, ChatMessage[]>>(INITIAL_MSGS);
+  const [sending, setSending] = useState(false);
+  const googleChatReady = isGoogleChatConfigured();
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -91,7 +106,6 @@ export const UniOneChatModal: React.FC<UniOneChatModalProps> = ({
         time: last.time,
         unread: u,
         hasUnread: u > 0,
-        bg: c.id === activeId ? '#E8F3FB' : '#FFFFFF',
         pick: () => {
           setActiveId(c.id);
           setShowPane(true);
@@ -110,9 +124,7 @@ export const UniOneChatModal: React.FC<UniOneChatModalProps> = ({
   const activeThread = (msgs[activeId] || []).slice().reverse().map((m) => ({
     text: m.text,
     time: m.time,
-    align: m.from === 'me' ? 'flex-end' : 'flex-start',
-    bg: m.from === 'me' ? '#CFEAFB' : '#FFFFFF',
-    radius: m.from === 'me' ? '14px 14px 4px 14px' : '14px 14px 14px 4px'
+    me: m.from === 'me'
   }));
 
   const stamp = () =>
@@ -120,25 +132,38 @@ export const UniOneChatModal: React.FC<UniOneChatModalProps> = ({
       .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
       .toLowerCase();
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const t = draft.trim();
-    if (!t) return;
+    if (!t || sending) return;
     const currentId = activeId;
+    const recipientName = active.name;
     setDraft('');
+    setSending(true);
     setMsgs((prev) => ({
       ...prev,
       [currentId]: [...(prev[currentId] || []), { from: 'me', text: t, time: stamp() }]
     }));
 
-    setTimeout(() => {
-      setMsgs((prev) => ({
-        ...prev,
-        [currentId]: [
-          ...(prev[currentId] || []),
-          { from: 'them', text: 'Thanks, noted. I will get back to you shortly.', time: stamp() }
-        ]
-      }));
-    }, 1200);
+    try {
+      const result = await sendGoogleChatMessage({
+        spaceId: currentId,
+        recipientName,
+        text: t
+      });
+      if (!result.deliveredLive && result.replyText) {
+        setTimeout(() => {
+          setMsgs((prev) => ({
+            ...prev,
+            [currentId]: [
+              ...(prev[currentId] || []),
+              { from: 'them', text: result.replyText as string, time: stamp() }
+            ]
+          }));
+        }, 700);
+      }
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -152,170 +177,133 @@ export const UniOneChatModal: React.FC<UniOneChatModalProps> = ({
     <section className={`chat-win ${showPane ? 'pane' : ''}`} aria-label="Messages">
       {/* Left List Pane */}
       <aside className="chat-list">
-        <div style={{ background: '#0B2559', color: '#fff', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#FDB515', color: '#0B2559', fontFamily: "'Fredoka', sans-serif", fontWeight: 600, fontSize: '19px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <header className="chat-hdr">
+          <span className="chat-avatar" style={{ '--av-size': '40px', '--av-fs': '16px' } as React.CSSProperties} aria-hidden="true">
             {userInitial}
           </span>
-          <span style={{ flex: 1, fontFamily: "'Fredoka', sans-serif", fontWeight: 600, fontSize: '22px' }}>
-            Messages
-          </span>
-          <button
-            onClick={onClose}
-            aria-label="Close messages"
-            style={{ width: '40px', height: '40px', border: 0, borderRadius: '50%', background: 'rgba(255,255,255,.14)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
+          <div className="chat-hdr-meta">
+            <span className="chat-hdr-title">Messages</span>
+            <span className="chat-hdr-sub">
+              <span className={`chat-gchat-dot ${googleChatReady ? 'is-live' : ''}`} aria-hidden="true" />
+              Google Chat {googleChatReady ? '· Connected' : '· Ready to connect'}
+            </span>
+          </div>
+          <button className="chat-icon-btn" onClick={onClose} aria-label="Close messages">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18"></path>
             </svg>
           </button>
-        </div>
+        </header>
 
-        <div style={{ padding: '12px 14px 8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <label style={{ height: '44px', display: 'flex', alignItems: 'center', gap: '10px', padding: '0 16px', background: '#F3F6FB', borderRadius: '999px' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6785" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <div className="chat-tools">
+          <label className="chat-search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle>
               <path d="M20 20l-3.5-3.5"></path>
             </svg>
             <input
+              className="chat-search-input"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search people and groups"
               placeholder="Search people and groups"
-              style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', fontFamily: 'inherit', fontSize: '15px', color: '#14213D', outline: 'none' }}
             />
           </label>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
-            {chips.map((chip) => {
-              const isSelected = filter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  onClick={() => setFilter(chip.id)}
-                  style={{
-                    height: '34px',
-                    padding: '0 16px',
-                    border: 0,
-                    borderRadius: '999px',
-                    background: isSelected ? '#0074B8' : '#E8F3FB',
-                    color: isSelected ? '#FFFFFF' : '#0B5E94',
-                    fontFamily: 'inherit',
-                    fontWeight: 800,
-                    fontSize: '14px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
+          <div className="chat-chips" role="group" aria-label="Filter chats">
+            {chips.map((chip) => (
+              <button
+                key={chip.id}
+                className={`chat-chip${filter === chip.id ? ' is-on' : ''}`}
+                onClick={() => setFilter(chip.id)}
+                aria-pressed={filter === chip.id}
+              >
+                {chip.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}>
+        <div className="chat-rows">
           {contacts.map((c) => (
             <button
               key={c.id}
-              className="chat-row"
+              className={`chat-row${c.id === activeId ? ' is-active' : ''}`}
               onClick={c.pick}
-              style={{ background: c.bg }}
+              aria-current={c.id === activeId ? 'true' : undefined}
             >
-              <span style={{ flex: '0 0 46px', width: '46px', height: '46px', borderRadius: '50%', background: c.color, color: '#fff', fontFamily: "'Fredoka', sans-serif", fontWeight: 600, fontSize: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span className="chat-avatar" style={{ '--av-color': c.color, '--av-ink': '#fff' } as React.CSSProperties} aria-hidden="true">
                 {c.initial}
               </span>
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                <span style={{ fontWeight: 800, fontSize: '15px', color: '#0B2559', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {c.name}
-                </span>
-                <span style={{ fontSize: '14px', color: '#5B6785', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {c.preview}
-                </span>
+              <span className="chat-row-main">
+                <span className="chat-row-name">{c.name}</span>
+                <span className="chat-row-preview">{c.preview}</span>
               </span>
-              <span style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
-                <span style={{ fontSize: '12px', color: '#5B6785' }}>{c.time}</span>
-                {c.hasUnread && (
-                  <span style={{ minWidth: '22px', height: '22px', borderRadius: '11px', background: '#0074B8', color: '#fff', fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 6px' }}>
-                    {c.unread}
-                  </span>
-                )}
+              <span className="chat-row-meta">
+                <span className="chat-time">{c.time}</span>
+                {c.hasUnread && <span className="chat-badge">{c.unread}</span>}
               </span>
             </button>
           ))}
           {contacts.length === 0 && (
-            <p style={{ margin: 0, padding: '28px 20px', textAlign: 'center', fontSize: '15px', color: '#5B6785' }}>
-              No one found. Try another name.
-            </p>
+            <p className="chat-empty">No one found. Try another name.</p>
           )}
         </div>
-        <p style={{ margin: 0, padding: '10px 16px', borderTop: '1px solid #EEF2F8', fontSize: '13px', color: '#5B6785', textAlign: 'center' }}>
-          Chats sync with Microsoft Teams
-        </p>
+        <div className="chat-foot">
+          <span className="chat-foot-status">
+            <span className={`chat-gchat-dot ${googleChatReady ? 'is-live' : ''}`} aria-hidden="true" />
+            Synced with Google Chat
+          </span>
+          <a
+            href="https://chat.google.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="chat-foot-link"
+          >
+            Open Google Chat
+          </a>
+        </div>
       </aside>
 
       {/* Right Conversation Pane */}
       <div className="chat-pane">
-        <div style={{ background: '#fff', borderBottom: '1px solid #E3E9F3', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button
-            className="back-btn"
-            onClick={() => setShowPane(false)}
-            aria-label="Back to chats"
-            style={{ width: '40px', height: '40px', border: 0, borderRadius: '50%', background: '#F3F6FB', color: '#0B2559', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
+        <header className="chat-pane-hdr">
+          <button className="chat-back" onClick={() => setShowPane(false)} aria-label="Back to chats">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 6l-6 6 6 6"></path>
             </svg>
           </button>
-          <span style={{ flex: '0 0 44px', width: '44px', height: '44px', borderRadius: '50%', background: active.color, color: '#fff', fontFamily: "'Fredoka', sans-serif", fontWeight: 600, fontSize: '19px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span className="chat-avatar" style={{ '--av-size': '44px', '--av-fs': '19px', '--av-color': active.color, '--av-ink': '#fff' } as React.CSSProperties} aria-hidden="true">
             {active.initial}
           </span>
-          <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontWeight: 800, fontSize: '16px', color: '#0B2559', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {active.name}
-            </span>
-            <span style={{ fontSize: '13px', color: '#5B6785', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {active.role}
-            </span>
+          <span className="chat-peer">
+            <span className="chat-peer-name">{active.name}</span>
+            <span className="chat-peer-role">{active.role}</span>
           </span>
-        </div>
+        </header>
 
-        <div style={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column-reverse', gap: '6px' }}>
+        <div className="chat-thread">
           {activeThread.map((m, idx) => (
-            <div
-              key={idx}
-              style={{
-                alignSelf: m.align as any,
-                maxWidth: '78%',
-                background: m.bg,
-                padding: '8px 12px 6px',
-                borderRadius: m.radius,
-                boxShadow: '0 1px 1px rgba(11,37,89,.12)'
-              }}
-            >
-              <div style={{ fontSize: '15px', lineHeight: 1.45, color: '#14213D' }}>{m.text}</div>
-              <div style={{ marginTop: '2px', fontSize: '11px', color: '#5B6785', textAlign: 'right' }}>{m.time}</div>
+            <div key={idx} className={`chat-bubble${m.me ? ' me' : ''}`}>
+              <div className="chat-bubble-text">{m.text}</div>
+              <div className="chat-bubble-time">{m.time}</div>
             </div>
           ))}
-          <div style={{ alignSelf: 'center', marginBottom: '6px', padding: '4px 14px', borderRadius: '999px', background: '#fff', fontSize: '13px', fontWeight: 700, color: '#5B6785', boxShadow: '0 1px 1px rgba(11,37,89,.1)' }}>
-            Today
-          </div>
+          <div className="chat-day">Today</div>
         </div>
 
-        <div style={{ background: '#F3F6FB', borderTop: '1px solid #E3E9F3', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div className="chat-compose">
           <input
+            className="chat-input"
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             aria-label="Type a message"
             placeholder="Type a message"
-            style={{ flex: 1, minWidth: 0, height: '46px', padding: '0 20px', border: '1px solid #D5DEEC', borderRadius: '999px', background: '#fff', fontFamily: 'inherit', fontSize: '15px', color: '#14213D', outline: 'none' }}
           />
-          <button
-            onClick={handleSend}
-            aria-label="Send message"
-            style={{ flex: '0 0 46px', width: '46px', height: '46px', border: 0, borderRadius: '50%', background: '#0074B8', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-          >
+          <button className="chat-send" onClick={handleSend} aria-label="Send message">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"></path>
             </svg>

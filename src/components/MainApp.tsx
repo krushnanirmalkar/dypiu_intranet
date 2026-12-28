@@ -7,7 +7,6 @@ import { DEV_PREVIEW_APPLICATIONS, DEV_PREVIEW_USER, toTitleCase, type Authentic
 import { ApplicationsPage } from '../pages/ApplicationsPage';
 import { AuditPage } from '../pages/AuditPage';
 import { LoginPage } from '../pages/LoginPage';
-import { ProfilePage } from '../pages/ProfilePage';
 import { NoticesPage } from '../pages/NoticesPage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 import { PoliciesPage } from '../pages/PoliciesPage';
@@ -172,7 +171,6 @@ const getInitialNavFromPath = (path: string): string => {
   if (path === '/privacy-policy' || path === '/privacy') return 'privacy';
   if (path === '/terms-and-conditions' || path === '/terms' || path === '/terms-of-service') return 'terms';
   if (path === '/contact' || path === '/help' || path === '/support') return 'support';
-  if (path === '/profile') return 'profile';
   if (path === '/notices') return 'notices';
   if (path === '/applications') return 'applications';
   if (path === '/notifications') return 'notifications';
@@ -419,11 +417,6 @@ export const MainApp: React.FC = () => {
         window.history.pushState({}, '', '/contact' + currentSearch);
       }
       setCurrentNav('support');
-    } else if (page === 'profile') {
-      if (window.location.pathname !== '/profile') {
-        window.history.pushState({}, '', '/profile' + currentSearch);
-      }
-      setCurrentNav('profile');
     } else if (page === 'dashboard') {
       if (window.location.pathname !== '/') {
         window.history.pushState({}, '', '/' + currentSearch);
@@ -434,7 +427,6 @@ export const MainApp: React.FC = () => {
         window.location.pathname === '/admin' ||
         window.location.pathname === '/privacy-policy' ||
         window.location.pathname === '/terms-and-conditions' ||
-        window.location.pathname === '/profile' ||
         window.location.pathname === '/contact' ||
         window.location.pathname === '/help'
       ) {
@@ -683,14 +675,6 @@ export const MainApp: React.FC = () => {
             <NotificationsPage
               notifications={notifications}
               onMarkAllRead={() => setNotifications((items) => items.map((item) => ({ ...item, isRead: true })))}
-              onBack={() => handleNavigate('dashboard')}
-            />
-          )}
-
-          {currentNav === 'profile' && (
-            <ProfilePage
-              user={currentUser}
-              currentRole={currentRole}
               onBack={() => handleNavigate('dashboard')}
             />
           )}
