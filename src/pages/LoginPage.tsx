@@ -5,8 +5,10 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="relative min-h-[100dvh] w-full flex items-center justify-center lg:justify-end bg-[#F3F3F8] font-sans antialiased text-slate-800 overflow-y-auto overflow-x-clip py-4">
-      {/* LOGIN BACKGROUND IMAGE: Responsive for Desktop vs Mobile */}
-      <picture className="absolute inset-0 h-full w-full z-0 pointer-events-none select-none">
+      {/* LOGIN BACKGROUND IMAGE: Responsive for Desktop vs Mobile.
+          Fixed to the viewport (not inset-0 on the wrapper) so the photo always
+          reaches all four edges — the body canvas can never show through below it. */}
+      <picture className="fixed inset-0 h-full w-full z-0 pointer-events-none select-none">
         <source media="(max-width: 640px)" srcSet="/Mobile-Login.png" />
         <img
           src="/Login.png"
