@@ -52,7 +52,7 @@ export interface InboxItem {
 const UNIONE_APPS: UniOneApp[] = [
   {
     id: 'juno',
-    name: 'Juno ERP Engine',
+    name: 'JUNO ERP',
     desc: 'Academic records and everyday university workflows',
     publisher: 'DYPIU Academic Systems',
     category: 'Academics & ERP',
@@ -76,7 +76,7 @@ const UNIONE_APPS: UniOneApp[] = [
         title: 'Elective choices close today at 5 pm',
         tag: '5 pm',
         urgent: true,
-        body: 'Submit your Spring 2026 open elective preferences in Juno ERP Engine before 5:00 pm today so your allotment is processed in Round 1.'
+        body: 'Submit your Spring 2026 open elective preferences in JUNO ERP before 5:00 pm today so your allotment is processed in Round 1.'
       },
       {
         id: 'juno-2',
@@ -130,7 +130,7 @@ const UNIONE_APPS: UniOneApp[] = [
   },
   {
     id: 'udms',
-    name: 'Digital Documents',
+    name: 'UDMS',
     desc: 'Your secure digital document repository',
     publisher: 'DYPIU Records Office',
     category: 'Documents',
@@ -241,14 +241,14 @@ const INBOX_ITEMS: InboxItem[] = [
   {
     id: 'elective-todo',
     title: 'Choose your elective',
-    source: 'Juno ERP Engine',
+    source: 'JUNO ERP',
     tag: '5 pm',
     urgent: true,
     category: 'todo',
     group: 'Today',
-    meta: 'Juno ERP Engine, due today at 5 pm',
-    body: 'Submit your Spring 2026 open elective preferences in Juno ERP Engine before 5:00 pm today so your allotment is processed in Round 1.',
-    ctaLabel: 'Open Juno ERP Engine',
+    meta: 'JUNO ERP, due today at 5 pm',
+    body: 'Submit your Spring 2026 open elective preferences in JUNO ERP before 5:00 pm today so your allotment is processed in Round 1.',
+    ctaLabel: 'Open JUNO ERP',
     ctaUrl: 'https://erp.dypiu.ac.in'
   },
   {
@@ -261,7 +261,7 @@ const INBOX_ITEMS: InboxItem[] = [
     group: 'Today',
     meta: 'Academic Cell · Notice',
     body: 'Students across all undergraduate tracks must lock their Spring 2026 elective selection by 5:00 pm. Late requests will be routed to remaining seat pools.',
-    ctaLabel: 'Open Juno ERP Engine',
+    ctaLabel: 'Open JUNO ERP',
     ctaUrl: 'https://erp.dypiu.ac.in'
   },
   {
@@ -942,19 +942,19 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                 className="ui-apps-dock"
                 position={isCompactViewport ? 'top' : 'left'}
                 theme="dark"
-                baseItemSize={28}
-                magnification={40}
-                panelHeight={42}
+                baseItemSize={isCompactViewport ? 32 : 38}
+                magnification={isCompactViewport ? 46 : 52}
+                panelHeight={isCompactViewport ? 40 : 46}
                 distance={130}
-                gap={isCompactViewport ? 24 : 28}
-                roundness={0.34}
+                gap={isCompactViewport ? 22 : 24}
+                roundness={1}
                 bounce
                 autoHide={false}
                 tiles
                 showLabels
                 showIndicators
                 showBadges={false}
-                accentColor="#8CC8FF"
+                accentColor="#3A5D8A"
               />
             </nav>
 

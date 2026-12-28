@@ -1854,9 +1854,11 @@ html, body, #root {
   position: relative;
   width: 0;
   min-width: 0;
-  height: 384px;
+  /* Full height of the workspace row: the dock is anchored near the top of this
+     strip (just under the logo bar) instead of being centred in a fixed box. */
+  height: auto;
   max-height: 100%;
-  align-self: center;
+  align-self: stretch;
   border-radius: 14px;
   background: #3A4960;
   color: #FFFFFF;
@@ -1894,29 +1896,40 @@ html, body, #root {
     visibility 0s linear 0s;
 }
 
+/* Sub-app dock: no container any more. The navy panel is gone, so every icon
+   carries its own circular boundary (roundness=1 on the Dock -> --dock-round: 1,
+   which makes .dock-face a perfect circle) that stands on the light shell. */
+.ui-apps-drawer,
+.ui-apps-drawer[data-open="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .ui-apps-dock {
   --dock-panel: transparent !important;
   --dock-panel-edge: transparent !important;
   --dock-panel-highlight: transparent !important;
   --dock-panel-shadow: none !important;
   --dock-tile: #415169 !important;
-  --dock-tile-edge: rgba(255, 255, 255, 0.08) !important;
-  --dock-tile-highlight: rgba(255, 255, 255, 0.12) !important;
-  --dock-tile-shadow: none !important;
+  --dock-tile-edge: rgba(255, 255, 255, 0.18) !important;
+  --dock-tile-highlight: rgba(255, 255, 255, 0.14) !important;
+  --dock-tile-shadow: 0 3px 8px rgba(35, 44, 59, 0.20) !important;
   --dock-ink: #FFFFFF !important;
   --dock-label: #232C3B !important;
   --dock-label-ink: #FFFFFF !important;
-  --dock-dot: #8CC8FF !important;
+  --dock-dot: #3A5D8A !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 
+/* Anchored to the top of the (now full-height) drawer strip, so the icons sit
+   just under the logo bar instead of floating in the middle of the page. */
 .ui-apps-dock.dock--left {
-  top: 50%;
+  top: 24px;
   left: 50%;
-  padding-bottom: 18px;
   opacity: 0;
-  transform: translate(-68%, -50%) scale(0.92);
+  transform: translate(-68%, 0) scale(0.92);
   transition:
     opacity 0.22s ease,
     transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1932,12 +1945,12 @@ html, body, #root {
   padding: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: #E2E8F0 !important;
-  font-size: 9.5px !important;
+  color: #232C3B !important;
+  font-size: 10px !important;
   font-weight: 500 !important;
-  line-height: 1.12 !important;
+  line-height: 1.14 !important;
   letter-spacing: -0.01em;
-  width: 72px;
+  width: 78px;
   white-space: normal !important;
   text-align: center;
   display: -webkit-box;
@@ -1946,9 +1959,18 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* Hover / press now act on each circle (there is no panel to light up). */
+.ui-apps-dock .dock-item:hover .dock-face {
+  background: #4E607B;
+}
+
+.ui-apps-dock .dock-item:active .dock-face {
+  background: #3A5D8A;
+}
+
 .ui-apps-drawer[data-open="true"] .ui-apps-dock.dock--left {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate(-50%, 0) scale(1);
   transition:
     opacity 0.28s ease 0.08s,
     transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
@@ -2400,7 +2422,7 @@ html, body, #root {
     min-width: 100%;
     margin-left: 0;
     margin-right: 0;
-    height: 84px;
+    height: 92px;
     padding: 8px 12px 18px;
     transition:
       height 0.34s cubic-bezier(0.22, 1, 0.36, 1),

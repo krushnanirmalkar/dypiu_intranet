@@ -178,13 +178,19 @@ const getInitialNavFromPath = (path: string): string => {
   return 'dashboard';
 };
 
+// Local-only escape hatch: ?preview=1 opens the intranet with seed data and no
+// backend. Dev builds always allow it. A production build allows it only when it
+// was built with VITE_ALLOW_PREVIEW_BYPASS=1, which is a deliberate local review
+// build; normal and CI/deploy builds never set it, so the deployed site always
+// verifies /api/me.
+const PREVIEW_BYPASS_ALLOWED =
+  import.meta.env.DEV || import.meta.env.VITE_ALLOW_PREVIEW_BYPASS === '1';
+
 export const MainApp: React.FC = () => {
   const isSignedOutPage = window.location.pathname === '/signed-out';
   const isLoginPage = window.location.pathname === '/login';
   const isDirectAdminUrl = window.location.pathname === '/admin';
-  // Local-only escape hatch: ?preview=1 opens the intranet with seed data and no
-  // backend. Restricted to dev builds so the deployed site always verifies /api/me.
-  const isPreviewMode = import.meta.env.DEV && typeof window !== 'undefined' && (
+  const isPreviewMode = PREVIEW_BYPASS_ALLOWED && typeof window !== 'undefined' && (
     new URLSearchParams(window.location.search).get('preview') === '1' ||
     new URLSearchParams(window.location.search).get('preview') === 'true'
   );
@@ -223,9 +229,10 @@ export const MainApp: React.FC = () => {
 
   const [isReferenceSidebarOpen, setIsReferenceSidebarOpen] = useState(false);
   // Demo seeds stay out of production builds: a live /api failure should show an
-  // empty state rather than seeded preview data.
-  const [applications, setApplications] = useState<ApplicationItem[]>(import.meta.env.DEV ? DEV_PREVIEW_APPLICATIONS : []);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(import.meta.env.DEV ? mockNotifications : []);
+  // empty state rather than seeded preview data. In a review build they load only
+  // while ?preview=1 is actually in the URL.
+  const [applications, setApplications] = useState<ApplicationItem[]>((import.meta.env.DEV || isPreviewMode) ? DEV_PREVIEW_APPLICATIONS : []);
+  const [notifications, setNotifications] = useState<NotificationItem[]>((import.meta.env.DEV || isPreviewMode) ? mockNotifications : []);
   const [notices, setNotices] = useState<any[]>([]);
   const [policies, setPolicies] = useState<any[]>([]);
 
