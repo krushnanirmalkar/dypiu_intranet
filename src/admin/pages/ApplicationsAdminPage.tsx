@@ -203,14 +203,14 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-navy-950 flex items-center gap-2">
+          <h1 className="text-xl font-black text-[#232C3B] flex items-center gap-2">
             <Grid2X2 className="h-5 w-5 text-amber-600" /> Application Management
           </h1>
-          <p className="mt-1 text-xs text-navy-500 font-medium">
+          <p className="mt-1 text-xs text-[#64748B] font-medium">
             Configure campus applications, role-based visibility, SSO endpoints, and display orders.
           </p>
         </div>
@@ -224,22 +224,22 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
       </div>
 
       {/* Filter and Search */}
-      <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search applications by name, description, URL..."
-            className="w-full rounded-xl border border-navy-200 bg-navy-50/50 py-2 pl-9 pr-3 text-xs font-medium text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 py-2 pl-9 pr-3 text-xs font-medium text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
           />
         </div>
 
         <select
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+          className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
         >
           <option value="ALL">All Categories</option>
           <option value="Academic">Academic</option>
@@ -250,22 +250,22 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
       </div>
 
       {/* Applications Table */}
-      <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-[16px] border border-[#D5E2F0] bg-white shadow-xs">
         {loading ? (
-          <div className="p-8 text-center text-xs font-semibold text-navy-500">
+          <div className="p-8 text-center text-xs font-semibold text-[#64748B]">
             <RefreshCw className="mx-auto h-6 w-6 animate-spin text-amber-600 mb-2" />
             Loading applications...
           </div>
         ) : error ? (
           <div className="p-6 text-center text-xs font-bold text-red-700">{error}</div>
         ) : filteredApps.length === 0 ? (
-          <div className="p-12 text-center text-xs font-semibold text-navy-500">
+          <div className="p-12 text-center text-xs font-semibold text-[#64748B]">
             No applications found matching search criteria.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-navy-100 bg-navy-50/70 text-navy-700 uppercase font-extrabold tracking-wider">
+              <thead className="border-b border-[#D5E2F0] bg-[#F8FBFF]/70 text-[#334155] uppercase font-extrabold tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5">Application</th>
                   <th className="px-4 py-3.5">Category</th>
@@ -275,17 +275,17 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-[#E8EFF7]">
                 {filteredApps.map((appItem) => (
-                  <tr key={appItem.id} className="hover:bg-navy-50/40 transition">
+                  <tr key={appItem.id} className="hover:bg-[#F8FBFF]/60 transition">
                     <td className="px-4 py-3.5 max-w-xs">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-100 text-navy-800 font-bold text-xs">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8EFF7] text-[#2F3C50] font-bold text-xs">
                           {appItem.shortName ? appItem.shortName.charAt(0) : appItem.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-bold text-navy-950 truncate">{appItem.name}</div>
-                          <div className="text-[10px] text-navy-500 truncate">{appItem.description}</div>
+                          <div className="font-bold text-[#232C3B] truncate">{appItem.name}</div>
+                          <div className="text-[10px] text-[#64748B] truncate">{appItem.description}</div>
                         </div>
                       </div>
                     </td>
@@ -310,7 +310,7 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
                         {appItem.roles.map((r) => (
                           <span
                             key={r}
-                            className="rounded bg-navy-100 px-1.5 py-0.5 text-[10px] font-bold text-navy-800 uppercase"
+                            className="rounded bg-[#E8EFF7] px-1.5 py-0.5 text-[10px] font-bold text-[#2F3C50] uppercase"
                           >
                             {r}
                           </span>
@@ -360,19 +360,19 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSave}
-            className="w-full max-w-xl rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
-              <h2 className="text-base font-black text-navy-950">
+            <div className="flex items-center justify-between border-b border-[#D5E2F0] pb-3">
+              <h2 className="text-base font-black text-[#232C3B]">
                 {editingApp ? 'Edit Application' : 'Add New Application'}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1.5 text-navy-400 hover:bg-navy-100"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#E8EFF7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -384,60 +384,60 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Application Name</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Application Name</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Juno ERP"
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Short Name</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Short Name</label>
                 <input
                   type="text"
                   value={shortName}
                   onChange={(e) => setShortName(e.target.value)}
                   placeholder="e.g. Juno"
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-navy-900 mb-1">Description</label>
+              <label className="block text-xs font-bold text-[#232C3B] mb-1">Description</label>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief summary of service..."
-                className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-medium text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-medium text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-navy-900 mb-1">Destination URL</label>
+              <label className="block text-xs font-bold text-[#232C3B] mb-1">Destination URL</label>
               <input
                 type="url"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://erp.dypiu.ac.in"
-                className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-mono text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-mono text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
                 required
               />
-              <p className="mt-1 text-[10px] text-navy-500">Must be valid http(s) URL. Unsafe protocols (javascript:) are blocked.</p>
+              <p className="mt-1 text-[10px] text-[#64748B]">Must be valid http(s) URL. Unsafe protocols (javascript:) are blocked.</p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Category</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                 >
                   <option value="Academic">Academic</option>
                   <option value="Administration">Administration</option>
@@ -447,27 +447,27 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Icon Identifier</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Icon Identifier</label>
                 <input
                   type="text"
                   value={icon}
                   onChange={(e) => setIcon(e.target.value)}
                   placeholder="GraduationCap, LayoutDashboard, Share2..."
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-mono text-navy-950 focus:border-amber-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-mono text-[#232C3B] focus:border-amber-500 focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-navy-900 mb-1">Allowed Roles (Visibility Filter)</label>
+              <label className="block text-xs font-bold text-[#232C3B] mb-1">Allowed Roles (Visibility Filter)</label>
               <div className="flex items-center gap-4 pt-1">
                 {['student', 'staff', 'admin'].map((r) => (
-                  <label key={r} className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-navy-950 capitalize">
+                  <label key={r} className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#232C3B] capitalize">
                     <input
                       type="checkbox"
                       checked={roles.includes(r)}
                       onChange={() => handleToggleRole(r)}
-                      className="rounded border-navy-300 text-amber-600 focus:ring-amber-500"
+                      className="rounded border-[#CBD5E1] text-amber-600 focus:ring-amber-500"
                     />
                     <span>{r}</span>
                   </label>
@@ -475,33 +475,33 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
               </div>
             </div>
 
-            <div className="flex items-center gap-6 pt-2 border-t border-navy-100">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-navy-950">
+            <div className="flex items-center gap-6 pt-2 border-t border-[#D5E2F0]">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#232C3B]">
                 <input
                   type="checkbox"
                   checked={enabled}
                   onChange={(e) => setEnabled(e.target.checked)}
-                  className="rounded border-navy-300 text-amber-600 focus:ring-amber-500"
+                  className="rounded border-[#CBD5E1] text-amber-600 focus:ring-amber-500"
                 />
                 <span>Application Enabled</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-navy-950">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-[#232C3B]">
                 <input
                   type="checkbox"
                   checked={ssoEnabled}
                   onChange={(e) => setSsoEnabled(e.target.checked)}
-                  className="rounded border-navy-300 text-amber-600 focus:ring-amber-500"
+                  className="rounded border-[#CBD5E1] text-amber-600 focus:ring-amber-500"
                 />
                 <span>Keycloak SSO Enabled</span>
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy-100">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#D5E2F0]">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-navy-600 hover:text-navy-950"
+                className="px-4 py-2 text-xs font-bold text-[#475569] hover:text-[#232C3B]"
               >
                 Cancel
               </button>
@@ -519,20 +519,20 @@ export const ApplicationsAdminPage: React.FC<ApplicationsAdminPageProps> = ({ in
 
       {/* Delete Confirm Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl text-center space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl text-center space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
               <Archive className="h-6 w-6" />
             </div>
-            <h3 className="text-base font-black text-navy-950">Delete Application?</h3>
-            <p className="text-xs text-navy-600 font-medium">
+            <h3 className="text-base font-black text-[#232C3B]">Delete Application?</h3>
+            <p className="text-xs text-[#475569] font-medium">
               Are you sure you want to remove this application? This action will generate an audit log entry.
             </p>
 
             <div className="flex justify-center gap-3 pt-2">
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="rounded-xl border border-navy-200 bg-white px-4 py-2 text-xs font-bold text-navy-800"
+                className="rounded-xl border border-[#D5E2F0] bg-white px-4 py-2 text-xs font-bold text-[#2F3C50]"
               >
                 Cancel
               </button>

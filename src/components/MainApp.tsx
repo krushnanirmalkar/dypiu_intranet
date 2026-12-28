@@ -588,6 +588,9 @@ export const MainApp: React.FC = () => {
         user={currentUser}
         onNavigate={handleNavigate}
         showBirthdayProp={true}
+        notifications={notifications}
+        unreadCount={unreadNotifCount}
+        onMarkNotificationsRead={() => setNotifications((items) => items.map((item) => ({ ...item, isRead: true })))}
       />
     );
   }

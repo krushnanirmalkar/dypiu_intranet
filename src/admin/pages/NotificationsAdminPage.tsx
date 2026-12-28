@@ -115,14 +115,14 @@ export const NotificationsAdminPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-navy-950 flex items-center gap-2">
+          <h1 className="text-xl font-black text-[#232C3B] flex items-center gap-2">
             <Bell className="h-5 w-5 text-blue-600" /> Notifications Manager
           </h1>
-          <p className="mt-1 text-xs text-navy-500 font-medium">
+          <p className="mt-1 text-xs text-[#64748B] font-medium">
             Broadcast custom notifications to students, staff, or the entire campus community. Automatic notifications are also generated when notices are published.
           </p>
         </div>
@@ -130,7 +130,7 @@ export const NotificationsAdminPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => void loadNotifications()}
-            className="flex items-center gap-2 rounded-xl border border-navy-200 bg-white px-3.5 py-2 text-xs font-bold text-navy-800 hover:bg-navy-50 transition"
+            className="flex items-center gap-2 rounded-xl border border-[#D5E2F0] bg-white px-3.5 py-2 text-xs font-bold text-[#2F3C50] hover:bg-[#F8FBFF] transition"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
@@ -144,22 +144,22 @@ export const NotificationsAdminPage: React.FC = () => {
       </div>
 
       {/* Filter and Search */}
-      <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notifications by title, content, or author..."
-            className="w-full rounded-xl border border-navy-200 bg-navy-50/50 py-2 pl-9 pr-3 text-xs font-medium text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 py-2 pl-9 pr-3 text-xs font-medium text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
           />
         </div>
 
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+          className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
         >
           <option value="ALL">All Types</option>
           <option value="info">Info</option>
@@ -170,22 +170,22 @@ export const NotificationsAdminPage: React.FC = () => {
       </div>
 
       {/* Notifications Table */}
-      <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-[16px] border border-[#D5E2F0] bg-white shadow-xs">
         {loading ? (
-          <div className="p-8 text-center text-xs font-semibold text-navy-500">
+          <div className="p-8 text-center text-xs font-semibold text-[#64748B]">
             <RefreshCw className="mx-auto h-6 w-6 animate-spin text-blue-600 mb-2" />
             Loading notifications...
           </div>
         ) : error ? (
           <div className="p-6 text-center text-xs font-bold text-red-700">{error}</div>
         ) : filteredNotifications.length === 0 ? (
-          <div className="p-12 text-center text-xs font-semibold text-navy-500">
+          <div className="p-12 text-center text-xs font-semibold text-[#64748B]">
             No notifications found.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-navy-100 bg-navy-50/70 text-navy-700 uppercase font-extrabold tracking-wider">
+              <thead className="border-b border-[#D5E2F0] bg-[#F8FBFF]/70 text-[#334155] uppercase font-extrabold tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5">Notification Title</th>
                   <th className="px-4 py-3.5">Category Type</th>
@@ -195,24 +195,24 @@ export const NotificationsAdminPage: React.FC = () => {
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-[#E8EFF7]">
                 {filteredNotifications.map((notif) => (
-                  <tr key={notif.id} className="hover:bg-navy-50/40 transition">
-                    <td className="px-4 py-3.5 font-bold text-navy-950 max-w-xs truncate">
+                  <tr key={notif.id} className="hover:bg-[#F8FBFF]/60 transition">
+                    <td className="px-4 py-3.5 font-bold text-[#232C3B] max-w-xs truncate">
                       {notif.title}
                     </td>
                     <td className="px-4 py-3.5">
                       {getTypeBadge(notif.type)}
                     </td>
-                    <td className="px-4 py-3.5 font-semibold text-navy-700">
-                      <span className="rounded bg-navy-100 px-2 py-0.5 text-[10px] font-bold text-navy-800">
+                    <td className="px-4 py-3.5 font-semibold text-[#334155]">
+                      <span className="rounded bg-[#E8EFF7] px-2 py-0.5 text-[10px] font-bold text-[#2F3C50]">
                         {notif.targetAudience}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-navy-800 font-medium max-w-md truncate">
+                    <td className="px-4 py-3.5 text-[#2F3C50] font-medium max-w-md truncate">
                       {notif.message}
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-navy-500 font-medium text-[11px]">
+                    <td className="px-4 py-3.5 whitespace-nowrap text-[#64748B] font-medium text-[11px]">
                       {new Date(notif.createdAt).toLocaleString()}
                     </td>
                     <td className="px-4 py-3.5 text-right">
@@ -234,16 +234,16 @@ export const NotificationsAdminPage: React.FC = () => {
 
       {/* Create Notification Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D5E2F0] pb-3">
               <div className="flex items-center gap-2">
                 <Send className="h-4 w-4 text-blue-600" />
-                <h3 className="text-sm font-black text-navy-950">Send Campus Notification</h3>
+                <h3 className="text-sm font-black text-[#232C3B]">Send Campus Notification</h3>
               </div>
               <button
                 onClick={() => setIsCreateOpen(false)}
-                className="rounded-lg p-1.5 text-navy-400 hover:bg-navy-100"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#E8EFF7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -251,7 +251,7 @@ export const NotificationsAdminPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleCreate(e)} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-navy-800 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-[#2F3C50] uppercase mb-1">
                   Notification Title *
                 </label>
                 <input
@@ -260,19 +260,19 @@ export const NotificationsAdminPage: React.FC = () => {
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="e.g. Campus Network Maintenance Alert"
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-navy-800 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#2F3C50] uppercase mb-1">
                     Notification Type
                   </label>
                   <select
                     value={formType}
                     onChange={(e) => setFormType(e.target.value as NotificationType)}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="info">Info / Announcement</option>
                     <option value="notice">Notice Alert</option>
@@ -282,13 +282,13 @@ export const NotificationsAdminPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-navy-800 uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-[#2F3C50] uppercase mb-1">
                     Target Audience
                   </label>
                   <select
                     value={formAudience}
                     onChange={(e) => setFormAudience(e.target.value as 'All' | 'Students' | 'Staff')}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="All">All Community</option>
                     <option value="Students">Students Only</option>
@@ -298,7 +298,7 @@ export const NotificationsAdminPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-navy-800 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-[#2F3C50] uppercase mb-1">
                   Message Content *
                 </label>
                 <textarea
@@ -307,12 +307,12 @@ export const NotificationsAdminPage: React.FC = () => {
                   value={formMessage}
                   onChange={(e) => setFormMessage(e.target.value)}
                   placeholder="Write the detailed broadcast notification body here..."
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-navy-800 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-[#2F3C50] uppercase mb-1">
                   Optional Target Link URL
                 </label>
                 <input
@@ -320,15 +320,15 @@ export const NotificationsAdminPage: React.FC = () => {
                   value={formLinkUrl}
                   onChange={(e) => setFormLinkUrl(e.target.value)}
                   placeholder="https://intranet.dypiu.ac.in/notice/123"
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-navy-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#D5E2F0]">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="rounded-xl border border-navy-200 bg-white px-4 py-2 text-xs font-bold text-navy-700 hover:bg-navy-50"
+                  className="rounded-xl border border-[#D5E2F0] bg-white px-4 py-2 text-xs font-bold text-[#334155] hover:bg-[#F8FBFF]"
                 >
                   Cancel
                 </button>

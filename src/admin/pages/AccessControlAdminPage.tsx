@@ -181,14 +181,14 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
   const activeCount = rules.filter((r) => r.status === 'active').length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-navy-950 flex items-center gap-2">
+          <h1 className="text-xl font-black text-[#232C3B] flex items-center gap-2">
             <Key className="h-5 w-5 text-indigo-600" /> Role & Gmail Access Control
           </h1>
-          <p className="mt-1 text-xs text-navy-500 font-medium">
+          <p className="mt-1 text-xs text-[#64748B] font-medium">
             Grant granular role-based or individual Gmail access permissions to services like Notice Board, University Policies, Applications, and Audit Logs.
           </p>
         </div>
@@ -203,57 +203,57 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex items-center gap-3">
+        <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
             <Shield className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-navy-400">Total Rules</p>
-            <p className="text-xl font-black text-navy-950">{rules.length}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">Total Rules</p>
+            <p className="text-xl font-black text-[#232C3B]">{rules.length}</p>
             <p className="text-[11px] font-semibold text-emerald-600">{activeCount} Active Rules</p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex items-center gap-3">
+        <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <Mail className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-navy-400">Gmail / Email Rules</p>
-            <p className="text-xl font-black text-navy-950">{totalEmailRules}</p>
-            <p className="text-[11px] font-medium text-navy-500">Specific email accounts</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">Gmail / Email Rules</p>
+            <p className="text-xl font-black text-[#232C3B]">{totalEmailRules}</p>
+            <p className="text-[11px] font-medium text-[#64748B]">Specific email accounts</p>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex items-center gap-3">
+        <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
             <UserCheck className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-navy-400">Role-Based Rules</p>
-            <p className="text-xl font-black text-navy-950">{totalRoleRules}</p>
-            <p className="text-[11px] font-medium text-navy-500">Staff, Student, Admin roles</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#94A3B8]">Role-Based Rules</p>
+            <p className="text-xl font-black text-[#232C3B]">{totalRoleRules}</p>
+            <p className="text-[11px] font-medium text-[#64748B]">Staff, Student, Admin roles</p>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-700 flex items-center justify-between">
+        <div className="rounded-[16px] border border-red-200 bg-red-50 p-4 text-xs font-bold text-red-700 flex items-center justify-between">
           <span>{error}</span>
           <button onClick={() => void loadAccessRules()} className="underline text-red-800">Retry</button>
         </div>
       )}
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by rule name, Gmail, or role value..."
-            className="w-full rounded-xl border border-navy-200 bg-navy-50/50 py-2 pl-9 pr-3 text-xs font-medium text-navy-950 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 py-2 pl-9 pr-3 text-xs font-medium text-[#232C3B] focus:border-indigo-500 focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -261,7 +261,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
           <select
             value={selectedTargetType}
             onChange={(e) => setSelectedTargetType(e.target.value)}
-            className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+            className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
           >
             <option value="ALL">All Target Types</option>
             <option value="email">Gmail / Email Specific</option>
@@ -271,7 +271,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+            className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
           >
             <option value="ALL">All Status</option>
             <option value="active">Active Only</option>
@@ -280,7 +280,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
           <button
             onClick={() => void loadAccessRules()}
-            className="p-2 rounded-xl border border-navy-200 bg-white text-navy-600 hover:bg-navy-50"
+            className="p-2 rounded-xl border border-[#D5E2F0] bg-white text-[#475569] hover:bg-[#F8FBFF]"
             title="Reload rules"
           >
             <RefreshCw className="h-4 w-4" />
@@ -290,20 +290,20 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
       {/* Rules Table */}
       {loading ? (
-        <div className="rounded-2xl border border-navy-100 bg-white p-12 text-center text-xs font-semibold text-navy-500">
+        <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-12 text-center text-xs font-semibold text-[#64748B]">
           Loading access rules…
         </div>
       ) : filteredRules.length === 0 ? (
-        <div className="rounded-2xl border border-navy-100 bg-white p-12 text-center space-y-2">
-          <Key className="mx-auto h-8 w-8 text-navy-300" />
-          <h3 className="text-sm font-bold text-navy-950">No access rules found</h3>
-          <p className="text-xs text-navy-500">Create a rule or adjust your search filter.</p>
+        <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-12 text-center space-y-2">
+          <Key className="mx-auto h-8 w-8 text-[#CBD5E1]" />
+          <h3 className="text-sm font-bold text-[#232C3B]">No access rules found</h3>
+          <p className="text-xs text-[#64748B]">Create a rule or adjust your search filter.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-xs">
+        <div className="overflow-hidden rounded-[16px] border border-[#D5E2F0] bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-navy-100 bg-navy-50/60 font-extrabold uppercase text-navy-600">
+              <thead className="border-b border-[#D5E2F0] bg-[#F8FBFF]/60 font-extrabold uppercase text-[#475569]">
                 <tr>
                   <th className="p-3.5 pl-4">Rule & Target</th>
                   <th className="p-3.5">Target Value</th>
@@ -313,11 +313,11 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                   <th className="p-3.5 text-right pr-4">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100 font-medium text-navy-900">
+              <tbody className="divide-y divide-[#E8EFF7] font-medium text-[#232C3B]">
                 {filteredRules.map((r) => (
-                  <tr key={r.id} className="hover:bg-navy-50/40 transition-colors">
+                  <tr key={r.id} className="hover:bg-[#F8FBFF]/60 transition-colors">
                     <td className="p-3.5 pl-4">
-                      <div className="font-bold text-navy-950">{r.name}</div>
+                      <div className="font-bold text-[#232C3B]">{r.name}</div>
                       <span className={`inline-block mt-0.5 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                         r.targetType === 'email' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200'
                       }`}>
@@ -334,7 +334,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                         {(r.services || []).map((srv) => (
                           <span
                             key={srv}
-                            className="rounded-md bg-navy-100 px-2 py-0.5 text-[10px] font-bold capitalize text-navy-800"
+                            className="rounded-md bg-[#E8EFF7] px-2 py-0.5 text-[10px] font-bold capitalize text-[#2F3C50]"
                           >
                             {srv === 'notices' ? 'Notice Board' : srv === 'notifications' ? 'Notifications' : srv === 'policies' ? 'Policies' : srv === 'applications' ? 'Apps' : 'Audit Logs'}
                           </span>
@@ -367,7 +367,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => openEditModal(r)}
-                          className="rounded-lg p-1.5 text-navy-600 hover:bg-navy-100 hover:text-navy-950"
+                          className="rounded-lg p-1.5 text-[#475569] hover:bg-[#E8EFF7] hover:text-[#232C3B]"
                           title="Edit rule"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -392,16 +392,16 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
-              <h3 className="text-base font-black text-navy-950 flex items-center gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D5E2F0] pb-3">
+              <h3 className="text-base font-black text-[#232C3B] flex items-center gap-2">
                 <Key className="h-4 w-4 text-indigo-600" />
                 {editingRule ? 'Edit Access Rule' : 'Create Access Rule'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1.5 text-navy-400 hover:bg-navy-100"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#E8EFF7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -415,23 +415,23 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
               )}
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Rule Name</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Rule Name</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Dean Academics Notice & Policy Grant"
-                  className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-medium text-navy-950 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-medium text-[#232C3B] focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-navy-900 mb-1">Target Type</label>
+                  <label className="block text-xs font-bold text-[#232C3B] mb-1">Target Type</label>
                   <select
                     value={targetType}
                     onChange={(e) => setTargetType(e.target.value as AccessRuleTargetType)}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="email">Gmail / Email Specific</option>
                     <option value="role">Campus Role</option>
@@ -439,7 +439,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-navy-900 mb-1">
+                  <label className="block text-xs font-bold text-[#232C3B] mb-1">
                     {targetType === 'email' ? 'Target Gmail / Email Address' : 'Target Role'}
                   </label>
                   {targetType === 'email' ? (
@@ -448,13 +448,13 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                       value={targetValue}
                       onChange={(e) => setTargetValue(e.target.value)}
                       placeholder="e.g. user@gmail.com"
-                      className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                      className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                     />
                   ) : (
                     <select
                       value={targetValue}
                       onChange={(e) => setTargetValue(e.target.value)}
-                      className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                      className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                     >
                       <option value="">Select Role...</option>
                       <option value="staff">Staff</option>
@@ -467,7 +467,7 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-2">Granted Services</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-2">Granted Services</label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: 'notices', label: 'Notice Board & Circulars' },
@@ -485,11 +485,11 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                         className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-bold text-left transition ${
                           checked
                             ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                            : 'bg-navy-50/40 border-navy-200 text-navy-600 hover:bg-navy-50'
+                            : 'bg-[#F8FBFF]/60 border-[#D5E2F0] text-[#475569] hover:bg-[#F8FBFF]'
                         }`}
                       >
                         <span className={`flex h-4 w-4 items-center justify-center rounded border ${
-                          checked ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-navy-300 bg-white'
+                          checked ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-[#CBD5E1] bg-white'
                         }`}>
                           {checked && <Check className="h-3 w-3" />}
                         </span>
@@ -502,11 +502,11 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-navy-900 mb-1">Access Level</label>
+                  <label className="block text-xs font-bold text-[#232C3B] mb-1">Access Level</label>
                   <select
                     value={accessLevel}
                     onChange={(e) => setAccessLevel(e.target.value as AccessLevel)}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="read">Read Only</option>
                     <option value="write">Write & Publish</option>
@@ -515,11 +515,11 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-navy-900 mb-1">Status</label>
+                  <label className="block text-xs font-bold text-[#232C3B] mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as AccessRuleStatus)}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="active">Active</option>
                     <option value="disabled">Disabled</option>
@@ -527,11 +527,11 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy-100">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#D5E2F0]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-navy-600 hover:text-navy-950"
+                  className="px-4 py-2 text-xs font-bold text-[#475569] hover:text-[#232C3B]"
                 >
                   Cancel
                 </button>
@@ -550,20 +550,20 @@ export const AccessControlAdminPage: React.FC<AccessControlAdminPageProps> = ({ 
 
       {/* Delete Confirm Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl text-center space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl text-center space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
               <Trash2 className="h-6 w-6" />
             </div>
-            <h3 className="text-base font-black text-navy-950">Remove Access Rule?</h3>
-            <p className="text-xs text-navy-600 font-medium">
+            <h3 className="text-base font-black text-[#232C3B]">Remove Access Rule?</h3>
+            <p className="text-xs text-[#475569] font-medium">
               Are you sure you want to remove this role/Gmail access control rule? Affected accounts will lose elevated access to the selected services.
             </p>
 
             <div className="flex justify-center gap-3 pt-2">
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="rounded-xl border border-navy-200 bg-white px-4 py-2 text-xs font-bold text-navy-800"
+                className="rounded-xl border border-[#D5E2F0] bg-white px-4 py-2 text-xs font-bold text-[#2F3C50]"
               >
                 Cancel
               </button>

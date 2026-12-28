@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, CheckCheck } from 'lucide-react';
+import type { NotificationItem } from '../types';
 import Dock, { type DockItem } from './Dock';
 import { UniOneAssistantModal } from './UniOneAssistantModal';
 import { UniOneChatModal } from './UniOneChatModal';
@@ -92,7 +94,7 @@ const UNIONE_APPS: UniOneApp[] = [
   },
   {
     id: 'unisync',
-    name: 'UniSync Suite',
+    name: 'UniSync',
     desc: 'University communication and collaboration',
     publisher: 'DYPIU Digital Campus',
     category: 'Communication',
@@ -232,111 +234,6 @@ const UNIONE_APPS: UniOneApp[] = [
         body: 'Updated marksheets following Fall 2025 verification have been finalized.'
       }
     ]
-  },
-  {
-    id: 'fees',
-    name: 'Fees and Payments',
-    desc: 'Dues, receipts and scholarships',
-    publisher: 'DYPIU Finance Office',
-    category: 'Finance',
-    summary: 'Review semester fee schedules, scholarship adjustments, hostel dues, and downloadable payment receipts.',
-    blurPrimary: '#0077B6',
-    blurSecondary: '#38BDF8',
-    iconBg: '#0077B6',
-    iconColor: '#FFFFFF',
-    publisherColor: '#0077B6',
-    btnBg: '#0077B6',
-    btnColor: '#FFFFFF',
-    iconSvg: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M2 5h20v14H2zM2 10h20" />
-      </svg>
-    ),
-    notifications: [
-      {
-        id: 'fees-1',
-        title: 'Pay the semester fee',
-        tag: 'Wed 20 Jan',
-        urgent: true,
-        body: 'Spring 2026 tuition and hostel fee challans are ready for review at the Accounts counter.'
-      },
-      {
-        id: 'fees-2',
-        title: 'Merit scholarship renewal verification',
-        tag: 'Later',
-        body: 'Eligible students should submit updated CGPA transcripts to the Finance Office before 25 Jan.'
-      }
-    ]
-  },
-  {
-    id: 'timetable',
-    name: 'Timetable',
-    desc: 'Your daily schedule and attendance',
-    publisher: 'DYPIU Scheduling',
-    category: 'Schedule',
-    summary: 'Track daily lectures, lab room allocations, faculty substitutions, and upcoming campus events in real time.',
-    blurPrimary: '#6D28D9',
-    blurSecondary: '#F59E0B',
-    iconBg: '#6D28D9',
-    iconColor: '#FFFFFF',
-    publisherColor: '#5B21B6',
-    btnBg: '#6D28D9',
-    btnColor: '#FFFFFF',
-    url: 'https://timetable.dypiu.ac.in',
-    iconSvg: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5" />
-      </svg>
-    ),
-    notifications: [
-      {
-        id: 'tt-1',
-        title: 'Database Lab shifted to Lab 4',
-        tag: '11:15 am',
-        body: 'Today’s 11:15 am Database Lab session will be held in Lab 4 (2nd Floor, Block B).'
-      },
-      {
-        id: 'tt-2',
-        title: 'Welcome address at Auditorium',
-        tag: '4 pm',
-        body: 'Spring semester welcome address begins at 4:00 pm in the main auditorium.'
-      }
-    ]
-  },
-  {
-    id: 'placements',
-    name: 'Placements',
-    desc: 'Drives, internships and career support',
-    publisher: 'Career Development Cell',
-    category: 'Careers',
-    summary: 'Explore summer internship drives, campus placement eligibility, resume workshops, and recruiter briefings.',
-    blurPrimary: '#E11D48',
-    blurSecondary: '#F59E0B',
-    iconBg: '#232C3B',
-    iconColor: '#FFFFFF',
-    publisherColor: '#9B3B34',
-    btnBg: '#232C3B',
-    btnColor: '#FFFFFF',
-    url: 'https://placements.dypiu.ac.in',
-    iconSvg: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 7h18v13H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-      </svg>
-    ),
-    notifications: [
-      {
-        id: 'pl-1',
-        title: 'Placement orientation',
-        tag: 'Thu 21 Jan',
-        body: 'Career Development Cell briefing covering summer internship timelines, resume reviews, and upcoming recruiter visits.'
-      },
-      {
-        id: 'pl-2',
-        title: 'Resume review slots open',
-        tag: 'This week',
-        body: 'Book a 1-on-1 portfolio and resume review session with CDC mentors before Friday.'
-      }
-    ]
   }
 ];
 
@@ -413,7 +310,7 @@ const INBOX_ITEMS: InboxItem[] = [
     group: 'This week',
     meta: 'Student Activity Centre · Sat 16 Jan',
     body: 'Campus-wide exhibition and design workshop hosted by Yuva Kala at the Student Activity Centre. Student passes are available at the desk.',
-    ctaLabel: 'Open UniSync Suite',
+    ctaLabel: 'Open UniSync',
     ctaUrl: 'https://teams.microsoft.com'
   },
   {
@@ -460,25 +357,48 @@ interface UniOneDashboardPageProps {
     department?: string;
     yearOrDesignation?: string;
     avatar?: string;
+    isSuperAdmin?: boolean;
     hasAdminPortalAccess?: boolean;
+    permissions?: {
+      allowedServices?: string[];
+      accessLevel?: string;
+    };
   };
   onNavigate?: (page: string) => void;
   showBirthdayProp?: boolean;
+  notifications?: NotificationItem[];
+  unreadCount?: number;
+  onMarkNotificationsRead?: () => void;
 }
 
 export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   user,
   onNavigate,
-  showBirthdayProp = true
+  showBirthdayProp = true,
+  notifications = [],
+  unreadCount = 0,
+  onMarkNotificationsRead
 }) => {
   const [chatOpen, setChatOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [mayaNudgeVisible, setMayaNudgeVisible] = useState(false);
+  const [mayaNudgeDismissed, setMayaNudgeDismissed] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('unione_maya_nudge_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [mayaNudgeIndex, setMayaNudgeIndex] = useState(0);
   const [mayaNudgePos, setMayaNudgePos] = useState<{ top: number; left: number } | null>(null);
   const mayaBtnRef = useRef<HTMLButtonElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement>(null);
   const [appsOpen, setAppsOpen] = useState(false);
+  const appsButtonRef = useRef<HTMLButtonElement>(null);
+  const appsDrawerRef = useRef<HTMLElement>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px)').matches : false
@@ -494,6 +414,51 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   }, []);
 
   useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar]);
+
+  useEffect(() => {
+    if (!appsOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAppsOpen(false);
+    };
+    const onClickOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        appsDrawerRef.current &&
+        !appsDrawerRef.current.contains(target) &&
+        (!appsButtonRef.current || !appsButtonRef.current.contains(target))
+      ) {
+        setAppsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [appsOpen]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNotificationsOpen(false);
+    };
+    const onClickOutside = (event: MouseEvent) => {
+      if (notificationsRef.current && !notificationsRef.current.contains(event.target as Node)) {
+        setNotificationsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [notificationsOpen]);
+
+  useEffect(() => {
     if (!profileOpen) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setProfileOpen(false);
@@ -503,7 +468,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   }, [profileOpen]);
 
   useEffect(() => {
-    if (assistantOpen) {
+    if (assistantOpen || mayaNudgeDismissed) {
       setMayaNudgeVisible(false);
       return undefined;
     }
@@ -534,7 +499,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
       window.clearTimeout(hideTimer);
       window.clearInterval(intervalTimer);
     };
-  }, [assistantOpen]);
+  }, [assistantOpen, mayaNudgeDismissed]);
 
   useEffect(() => {
     if (!mayaNudgeVisible || assistantOpen) return undefined;
@@ -566,6 +531,22 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   const roleName =
     user?.roleTitle ||
     (user?.role === 'staff' ? 'Faculty' : user?.role === 'admin' ? 'Administrator' : 'Student');
+  const isAdminUser = Boolean(user?.isSuperAdmin || user?.role === 'admin');
+  const hasPortalAccess = Boolean(
+    isAdminUser ||
+    user?.hasAdminPortalAccess ||
+    user?.permissions?.allowedServices?.length
+  );
+  const portalButtonLabel = isAdminUser ? 'Admin Portal' : 'Service Portal';
+
+  const visibleNotifications = useMemo(() => {
+    const role = user?.role;
+    if (!role) return notifications;
+    return notifications.filter(
+      (item) => !item.targetRoles?.length || item.targetRoles.includes(role as 'student' | 'staff' | 'admin')
+    );
+  }, [notifications, user?.role]);
+
   const userInitial = displayName.charAt(0).toUpperCase() || 'K';
 
   const now = new Date();
@@ -637,6 +618,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
         {/* Left Floating Main Apps Dock */}
         <aside className="ui-rail" aria-label="Main Apps Dock">
           <button
+            ref={appsButtonRef}
             type="button"
             className="ui-rail-btn"
             aria-expanded={appsOpen}
@@ -700,7 +682,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
             type="button"
             className="ui-rail-btn"
             aria-label="Schedule"
-            onClick={() => setSelectedAppId('timetable')}
+            onClick={() => setSelectedAppId(null)}
           >
             <span className="ui-rail-tile">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -741,10 +723,20 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
               }}
             >
               <span className="ui-rail-tile">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 20a8 8 0 0 1 16 0" />
-                </svg>
+                {user?.avatar && !avatarError ? (
+                  <img
+                    src={user.avatar}
+                    alt={fullName}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+                  />
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20a8 8 0 0 1 16 0" />
+                  </svg>
+                )}
               </span>
               <span className="ui-rail-label">Account</span>
             </button>
@@ -767,11 +759,179 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                 className="ui-brand-logo-unione"
               />
             </span>
+
+            <div
+              ref={notificationsRef}
+              style={{ marginLeft: 'auto', position: 'relative', display: 'flex', alignItems: 'center' }}
+            >
+              <button
+                type="button"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((prev) => !prev)}
+                style={{
+                  position: 'relative',
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '999px',
+                  background: notificationsOpen ? '#F8FBFF' : '#FFFFFF',
+                  border: notificationsOpen ? '1px solid #0074B8' : '1px solid #D5E2F0',
+                  color: notificationsOpen ? '#0074B8' : '#232C3B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(35, 44, 59, 0.06)',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Bell size={19} strokeWidth={2} />
+                {unreadCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-3px',
+                      right: '-3px',
+                      minWidth: '18px',
+                      height: '18px',
+                      padding: '0 5px',
+                      borderRadius: '999px',
+                      background: '#EF4444',
+                      color: '#FFFFFF',
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid #F4F6F9'
+                    }}
+                  >
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Notifications"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 10px)',
+                    right: 0,
+                    width: '360px',
+                    maxWidth: 'calc(100vw - 32px)',
+                    borderRadius: '18px',
+                    background: '#FFFFFF',
+                    border: '1px solid #D5E2F0',
+                    boxShadow: '0 18px 44px rgba(35, 44, 59, 0.16)',
+                    overflow: 'hidden',
+                    zIndex: 60
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '14px 16px',
+                      borderBottom: '1px solid #E8EFF7',
+                      background: '#F8FBFF'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '14px', fontWeight: 700, color: '#232C3B' }}>
+                        Notifications
+                      </span>
+                      {unreadCount > 0 && (
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: '#E8F4FD',
+                            color: '#0074B8',
+                            fontSize: '11px',
+                            fontWeight: 700
+                          }}
+                        >
+                          {unreadCount} new
+                        </span>
+                      )}
+                    </div>
+                    {unreadCount > 0 && onMarkNotificationsRead && (
+                      <button
+                        type="button"
+                        onClick={onMarkNotificationsRead}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          border: 0,
+                          background: 'transparent',
+                          color: '#0074B8',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <CheckCheck size={14} />
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ maxHeight: '360px', overflowY: 'auto', padding: '8px' }}>
+                    {visibleNotifications.length > 0 ? (
+                      visibleNotifications.map((item) => (
+                        <div
+                          key={item.id}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '12px',
+                            background: item.isRead ? 'transparent' : '#F8FBFF',
+                            border: item.isRead ? '1px solid transparent' : '1px solid #E8EFF7',
+                            marginBottom: '6px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#232C3B' }}>
+                              {item.title}
+                            </span>
+                            {!item.isRead && (
+                              <span
+                                style={{
+                                  width: '7px',
+                                  height: '7px',
+                                  borderRadius: '50%',
+                                  background: '#0074B8',
+                                  flexShrink: 0
+                                }}
+                              />
+                            )}
+                          </div>
+                          <p style={{ margin: '4px 0 0', fontSize: '12px', lineHeight: 1.45, color: '#475569' }}>
+                            {item.message}
+                          </p>
+                          <span style={{ display: 'inline-block', marginTop: '4px', fontSize: '10.5px', color: '#94A3B8', fontWeight: 600 }}>
+                            {item.timestamp}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p style={{ margin: 0, padding: '24px 12px', textAlign: 'center', fontSize: '12.5px', color: '#64748B' }}>
+                        You're all caught up — no notifications.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </header>
 
           <div className="ui-workspace-body">
             {/* Secondary Sub-Apps Dock (smaller floating NPM Dock) */}
             <nav
+              ref={appsDrawerRef}
               className="ui-apps-drawer"
               aria-label="Sub-Apps Dock"
               aria-hidden={!appsOpen}
@@ -1093,10 +1253,21 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                   alignItems: 'center',
                   justifyContent: 'center',
                   border: '3px solid rgba(255,255,255,0.85)',
+                  overflow: 'hidden',
                   flexShrink: 0
                 }}
               >
-                {userInitial}
+                {user?.avatar && !avatarError ? (
+                  <img
+                    src={user.avatar}
+                    alt={fullName}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  userInitial
+                )}
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <h3
@@ -1279,7 +1450,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
             </div>
 
             <div style={{ padding: '0 20px 18px', display: 'flex', gap: '10px' }}>
-              {user?.hasAdminPortalAccess && (
+              {hasPortalAccess && (
                 <button
                   onClick={() => {
                     setProfileOpen(false);
@@ -1298,7 +1469,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                     cursor: 'pointer'
                   }}
                 >
-                  Admin Portal
+                  {portalButtonLabel}
                 </button>
               )}
               <button
@@ -1362,6 +1533,12 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
           onClick={(e) => {
             e.stopPropagation();
             setMayaNudgeVisible(false);
+            setMayaNudgeDismissed(true);
+            try {
+              window.localStorage.setItem('unione_maya_nudge_dismissed', '1');
+            } catch {
+              // ignore storage errors
+            }
           }}
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">

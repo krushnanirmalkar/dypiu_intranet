@@ -34,10 +34,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const canNotices = Boolean(user?.isSuperAdmin || user?.role === 'admin' || user?.permissions?.canManageNotices);
-  const canApps = Boolean(user?.isSuperAdmin || user?.role === 'admin' || user?.permissions?.canManageApplications);
-  const canPolicies = Boolean(user?.isSuperAdmin || user?.role === 'admin' || user?.permissions?.canManagePolicies);
-  const canAudit = Boolean(user?.isSuperAdmin || user?.role === 'admin' || user?.permissions?.canManageAudit);
+  const isAdminUser = Boolean(user?.isSuperAdmin || user?.role === 'admin');
+  const portalHeading = isAdminUser ? 'DYPIU UniOne Admin Portal' : 'DYPIU UniOne Service Portal';
+  const canNotices = Boolean(isAdminUser || user?.permissions?.canManageNotices);
+  const canApps = Boolean(isAdminUser || user?.permissions?.canManageApplications);
+  const canPolicies = Boolean(isAdminUser || user?.permissions?.canManagePolicies);
+  const canAudit = Boolean(isAdminUser || user?.permissions?.canManageAudit);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -63,8 +65,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return (
       <div className="flex h-64 items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-navy-200 border-t-navy-800" />
-          <p className="mt-3 text-xs font-semibold text-navy-600">Loading admin dashboard statistics…</p>
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#D5E2F0] border-t-[#0074B8]" />
+          <p className="mt-3 text-xs font-semibold text-[#64748B]">Loading portal statistics…</p>
         </div>
       </div>
     );
@@ -85,37 +87,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl bg-gradient-to-r from-navy-900 to-navy-950 p-6 text-white shadow-md border border-navy-800">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight">DYPIU UniOne Administration</h1>
-          <p className="mt-1 text-xs text-blue-200 font-medium">
-            Central management portal for authorized university notices, applications, and policies.
+    <div className="space-y-4">
+      {/* Top Hero Banner matching UniOne Dashboard */}
+      <div
+        className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-[16px] p-5 text-white shadow-[0_10px_24px_rgba(35,44,59,0.12)]"
+        style={{ background: 'linear-gradient(135deg, #2F3C50 0%, #3A5D8A 100%)' }}
+      >
+        <div
+          className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full opacity-25 blur-2xl"
+          style={{ background: '#00afef' }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute right-24 -bottom-14 h-36 w-36 rounded-full opacity-20 blur-2xl"
+          style={{ background: '#FDB515' }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-0.5 text-[11px] font-bold text-[#E8F3FC]">
+            {isAdminUser ? 'Full Administrative Access' : 'Delegated Service Access'}
+          </span>
+          <h1 className="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-white">{portalHeading}</h1>
+          <p className="mt-1 text-xs sm:text-sm text-[#D8E7F7] font-medium">
+            {isAdminUser
+              ? 'Central management portal for university notices, applications, policies, access control, and audit logs.'
+              : 'Manage your assigned university services, notices, applications, and guidelines.'}
           </p>
         </div>
         <button
           onClick={() => void loadDashboardData()}
-          className="self-start sm:self-auto flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 transition"
+          className="relative z-10 self-start sm:self-auto flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-4 py-2 text-xs font-bold text-white hover:bg-white/25 transition cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh Data
         </button>
       </div>
 
       {/* Overview Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {canNotices && (
           <div
             onClick={() => onNavigateTab('notices')}
-            className="group cursor-pointer rounded-2xl border border-navy-100 bg-white p-5 shadow-xs hover:border-blue-300 hover:shadow-md transition"
+            className="group cursor-pointer rounded-[16px] border border-[#D5E2F0] bg-[#F8FBFF]/60 p-4 hover:bg-white hover:border-[#0074B8]/40 hover:shadow-[0_8px_24px_rgba(35,44,59,0.08)] transition"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-navy-500">Active Notices</span>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Active Notices</span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4FD] text-[#0074B8] group-hover:bg-[#0074B8] group-hover:text-white transition">
                 <Megaphone className="h-5 w-5" />
               </div>
             </div>
-            <p className="mt-3 text-3xl font-black text-navy-950">{stats?.activeNotices ?? 0}</p>
+            <p className="mt-3 text-3xl font-bold text-[#232C3B]">{stats?.activeNotices ?? 0}</p>
             <p className="mt-1 text-[11px] font-semibold text-emerald-600 flex items-center gap-1">
               <span>● Live on notice board</span>
             </p>
@@ -125,61 +145,61 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {canApps && (
           <div
             onClick={() => onNavigateTab('applications')}
-            className="group cursor-pointer rounded-2xl border border-navy-100 bg-white p-5 shadow-xs hover:border-blue-300 hover:shadow-md transition"
+            className="group cursor-pointer rounded-[16px] border border-[#D5E2F0] bg-[#F8FBFF]/60 p-4 hover:bg-white hover:border-[#F5A80C]/50 hover:shadow-[0_8px_24px_rgba(35,44,59,0.08)] transition"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-navy-500">Published Applications</span>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 group-hover:bg-amber-600 group-hover:text-white transition">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Published Apps</span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF6E0] text-[#B45309] group-hover:bg-[#F5A80C] group-hover:text-[#1C1F33] transition">
                 <Grid2X2 className="h-5 w-5" />
               </div>
             </div>
-            <p className="mt-3 text-3xl font-black text-navy-950">{stats?.publishedApplications ?? 0}</p>
-            <p className="mt-1 text-[11px] font-semibold text-navy-500">Available to campus roles</p>
+            <p className="mt-3 text-3xl font-bold text-[#232C3B]">{stats?.publishedApplications ?? 0}</p>
+            <p className="mt-1 text-[11px] font-semibold text-[#64748B]">Available to campus roles</p>
           </div>
         )}
 
         {canPolicies && (
           <div
             onClick={() => onNavigateTab('policies')}
-            className="group cursor-pointer rounded-2xl border border-navy-100 bg-white p-5 shadow-xs hover:border-blue-300 hover:shadow-md transition"
+            className="group cursor-pointer rounded-[16px] border border-[#D5E2F0] bg-[#F8FBFF]/60 p-4 hover:bg-white hover:border-[#7C3AED]/40 hover:shadow-[0_8px_24px_rgba(35,44,59,0.08)] transition"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-navy-500">Active Policies</span>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-600 group-hover:bg-violet-600 group-hover:text-white transition">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Active Policies</span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EEFE] text-[#7C3AED] group-hover:bg-[#7C3AED] group-hover:text-white transition">
                 <BookOpen className="h-5 w-5" />
               </div>
             </div>
-            <p className="mt-3 text-3xl font-black text-navy-950">{stats?.activePolicies ?? 0}</p>
-            <p className="mt-1 text-[11px] font-semibold text-navy-500">University guidelines & policies</p>
+            <p className="mt-3 text-3xl font-bold text-[#232C3B]">{stats?.activePolicies ?? 0}</p>
+            <p className="mt-1 text-[11px] font-semibold text-[#64748B]">University guidelines & policies</p>
           </div>
         )}
 
         {canAudit && (
           <div
             onClick={() => onNavigateTab('audit')}
-            className="group cursor-pointer rounded-2xl border border-navy-100 bg-white p-5 shadow-xs hover:border-blue-300 hover:shadow-md transition"
+            className="group cursor-pointer rounded-[16px] border border-[#D5E2F0] bg-[#F8FBFF]/60 p-4 hover:bg-white hover:border-emerald-400/50 hover:shadow-[0_8px_24px_rgba(35,44,59,0.08)] transition"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-navy-500">Audit Events</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Audit Events</span>
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
                 <ShieldCheck className="h-5 w-5" />
               </div>
             </div>
-            <p className="mt-3 text-3xl font-black text-navy-950">{stats?.recentActions ?? 0}</p>
-            <p className="mt-1 text-[11px] font-semibold text-navy-500">Recorded audit history</p>
+            <p className="mt-3 text-3xl font-bold text-[#232C3B]">{stats?.recentActions ?? 0}</p>
+            <p className="mt-1 text-[11px] font-semibold text-[#64748B]">Recorded audit history</p>
           </div>
         )}
       </div>
 
       {/* Quick Action Buttons */}
       {(canNotices || canApps || canPolicies) && (
-        <section className="rounded-2xl border border-navy-100 bg-white p-5 shadow-xs">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-navy-500 mb-3">Quick Administrative Actions</h2>
+        <section className="rounded-[16px] border border-[#D5E2F0] bg-[#F8FBFF]/50 p-4">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-3">Quick Actions</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {canNotices && (
               <button
                 onClick={onOpenCreateNotice}
-                className="flex items-center justify-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition"
+                className="flex items-center justify-center gap-2 rounded-full border border-[#BAE0F7] bg-[#E8F4FD] px-4 py-3 text-xs font-bold text-[#0074B8] hover:bg-[#D6ECFB] transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create New Notice</span>
@@ -189,7 +209,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {canApps && (
               <button
                 onClick={onOpenCreateApplication}
-                className="flex items-center justify-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs font-bold text-amber-700 hover:bg-amber-100/70 transition"
+                className="flex items-center justify-center gap-2 rounded-full border border-[#FDE29B] bg-[#FEF6E0] px-4 py-3 text-xs font-bold text-[#B45309] hover:bg-[#FDECB8] transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add New Application</span>
@@ -199,7 +219,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {canPolicies && (
               <button
                 onClick={onOpenCreatePolicy}
-                className="flex items-center justify-center gap-2.5 rounded-xl border border-violet-200 bg-violet-50/60 p-3.5 text-xs font-bold text-violet-700 hover:bg-violet-100/70 transition"
+                className="flex items-center justify-center gap-2 rounded-full border border-[#DDD6FE] bg-[#F3EEFE] px-4 py-3 text-xs font-bold text-[#7C3AED] hover:bg-[#E7DDFD] transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Create/Update Policy</span>
@@ -210,45 +230,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Grid: Recent Notices + Recent Audit Activity */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Recently Published Notices */}
         {canNotices && (
-          <section className="rounded-2xl border border-navy-100 bg-white p-5 shadow-xs flex flex-col justify-between">
+          <section className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between border-b border-navy-100 pb-3">
+              <div className="flex items-center justify-between border-b border-[#E8EFF7] pb-3">
                 <div className="flex items-center gap-2">
-                  <Megaphone className="h-4 w-4 text-blue-600" />
-                  <h3 className="text-sm font-black text-navy-950">Recently Published Notices</h3>
+                  <Megaphone className="h-4 w-4 text-[#0074B8]" />
+                  <h3 className="text-sm font-bold text-[#232C3B]">Recently Published Notices</h3>
                 </div>
                 <button
                   onClick={() => onNavigateTab('notices')}
-                  className="text-xs font-bold text-blue-600 hover:underline"
+                  className="text-xs font-bold text-[#0074B8] hover:underline cursor-pointer"
                 >
                   View all →
                 </button>
               </div>
 
-              <div className="mt-3 space-y-3">
+              <div className="mt-3 space-y-2.5">
                 {recentNotices.length > 0 ? (
                   recentNotices.map((notice) => (
                     <div
                       key={notice.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-navy-50 bg-navy-50/30 p-3.5"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-[#E8EFF7] bg-[#F8FBFF]/60 p-3.5"
                     >
                       <div>
-                        <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                        <span className="inline-block rounded-full bg-[#E8F4FD] px-2.5 py-0.5 text-[10px] font-bold text-[#0074B8]">
                           {notice.category}
                         </span>
-                        <h4 className="mt-1 text-xs font-extrabold text-navy-950">{notice.title}</h4>
-                        <p className="mt-1 text-[11px] text-navy-600 line-clamp-2">{notice.content}</p>
+                        <h4 className="mt-1.5 text-xs font-bold text-[#232C3B]">{notice.title}</h4>
+                        <p className="mt-1 text-[11px] text-[#64748B] line-clamp-2">{notice.content}</p>
                       </div>
-                      <span className="shrink-0 text-[10px] font-semibold text-navy-400">
+                      <span className="shrink-0 text-[10px] font-semibold text-[#94A3B8]">
                         {new Date(notice.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <p className="p-4 text-center text-xs text-navy-500 font-medium">No recent notices found.</p>
+                  <p className="p-4 text-center text-xs text-[#64748B] font-medium">No recent notices found.</p>
                 )}
               </div>
             </div>
@@ -257,44 +277,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Recent Security & Admin Audit Log */}
         {canAudit && (
-          <section className="rounded-2xl border border-navy-100 bg-white p-5 shadow-xs flex flex-col justify-between">
+          <section className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between border-b border-navy-100 pb-3">
+              <div className="flex items-center justify-between border-b border-[#E8EFF7] pb-3">
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-emerald-600" />
-                  <h3 className="text-sm font-black text-navy-950">Recent Audit Activity</h3>
+                  <h3 className="text-sm font-bold text-[#232C3B]">Recent Audit Activity</h3>
                 </div>
                 <button
                   onClick={() => onNavigateTab('audit')}
-                  className="text-xs font-bold text-blue-600 hover:underline"
+                  className="text-xs font-bold text-[#0074B8] hover:underline cursor-pointer"
                 >
                   View full log →
                 </button>
               </div>
 
-              <div className="mt-3 space-y-3">
+              <div className="mt-3 space-y-2.5">
                 {recentLogs.length > 0 ? (
                   recentLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-navy-50 bg-navy-50/30 p-3"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E8EFF7] bg-[#F8FBFF]/60 p-3"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold text-navy-800 bg-navy-100 px-1.5 py-0.5 rounded">
+                          <span className="font-mono text-[10px] font-bold text-[#232C3B] bg-[#E8EFF7] px-2 py-0.5 rounded-full">
                             {log.action}
                           </span>
-                          <span className="truncate text-xs font-bold text-navy-950">{log.summary}</span>
+                          <span className="truncate text-xs font-bold text-[#232C3B]">{log.summary}</span>
                         </div>
-                        <p className="mt-1 text-[10px] text-navy-500 truncate">By {log.actorEmail}</p>
+                        <p className="mt-1 text-[10px] text-[#64748B] truncate">By {log.actorEmail}</p>
                       </div>
-                      <span className="shrink-0 text-[10px] font-semibold text-navy-400">
+                      <span className="shrink-0 text-[10px] font-semibold text-[#94A3B8]">
                         {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <p className="p-4 text-center text-xs text-navy-500 font-medium">No audit entries logged yet.</p>
+                  <p className="p-4 text-center text-xs text-[#64748B] font-medium">No audit entries logged yet.</p>
                 )}
               </div>
             </div>

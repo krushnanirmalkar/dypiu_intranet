@@ -270,14 +270,14 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-navy-950 flex items-center gap-2">
+          <h1 className="text-xl font-black text-[#232C3B] flex items-center gap-2">
             <Megaphone className="h-5 w-5 text-blue-600" /> Notice Management
           </h1>
-          <p className="mt-1 text-xs text-navy-500 font-medium">
+          <p className="mt-1 text-xs text-[#64748B] font-medium">
             Publish, update, and manage official university notices with document attachments and TTL expiry dates.
           </p>
         </div>
@@ -291,15 +291,15 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="rounded-2xl border border-navy-100 bg-white p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="rounded-[16px] border border-[#D5E2F0] bg-white p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-navy-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94A3B8]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notice titles, content, authors..."
-            className="w-full rounded-xl border border-navy-200 bg-navy-50/50 py-2 pl-9 pr-3 text-xs font-medium text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 py-2 pl-9 pr-3 text-xs font-medium text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -307,7 +307,7 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+            className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
           >
             <option value="ALL">All Categories</option>
             <option value="Academic">Academic</option>
@@ -319,7 +319,7 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
           <select
             value={selectedAudience}
             onChange={(e) => setSelectedAudience(e.target.value)}
-            className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+            className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
           >
             <option value="ALL">All Audiences</option>
             <option value="All">Target: All</option>
@@ -330,7 +330,7 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="rounded-xl border border-navy-200 bg-white px-3 py-2 text-xs font-semibold text-navy-800 focus:outline-none"
+            className="rounded-xl border border-[#D5E2F0] bg-white px-3 py-2 text-xs font-semibold text-[#2F3C50] focus:outline-none"
           >
             <option value="ALL">All Statuses</option>
             <option value="published">Published</option>
@@ -341,22 +341,22 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
       </div>
 
       {/* Main Notice Table */}
-      <div className="overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-xs">
+      <div className="overflow-hidden rounded-[16px] border border-[#D5E2F0] bg-white shadow-xs">
         {loading ? (
-          <div className="p-8 text-center text-xs font-semibold text-navy-500">
+          <div className="p-8 text-center text-xs font-semibold text-[#64748B]">
             <RefreshCw className="mx-auto h-6 w-6 animate-spin text-blue-600 mb-2" />
             Loading notices...
           </div>
         ) : error ? (
           <div className="p-6 text-center text-xs font-bold text-red-700">{error}</div>
         ) : filteredNotices.length === 0 ? (
-          <div className="p-12 text-center text-xs font-semibold text-navy-500">
+          <div className="p-12 text-center text-xs font-semibold text-[#64748B]">
             No notices found matching the filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-navy-100 bg-navy-50/70 text-navy-700 uppercase font-extrabold tracking-wider">
+              <thead className="border-b border-[#D5E2F0] bg-[#F8FBFF]/70 text-[#334155] uppercase font-extrabold tracking-wider">
                 <tr>
                   <th className="px-4 py-3.5">Title & Attachment</th>
                   <th className="px-4 py-3.5">Category</th>
@@ -366,13 +366,13 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-navy-100">
+              <tbody className="divide-y divide-[#E8EFF7]">
                 {filteredNotices.map((n) => {
                   const expiry = getExpiryLabel(n);
                   return (
-                    <tr key={n.id} className="hover:bg-navy-50/40 transition">
+                    <tr key={n.id} className="hover:bg-[#F8FBFF]/60 transition">
                       <td className="px-4 py-3.5 max-w-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-navy-950 truncate">
+                        <div className="flex items-center gap-1.5 font-bold text-[#232C3B] truncate">
                           <span className="truncate">{n.title}</span>
                           {n.attachmentUrl && (
                             <span className="flex items-center gap-1 rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700 shrink-0" title={`Attached Document: ${n.attachmentName || 'Document'}${n.attachmentSize ? ` (${n.attachmentSize})` : ''}`}>
@@ -380,14 +380,14 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-navy-500 truncate">{n.content}</div>
+                        <div className="text-[10px] text-[#64748B] truncate">{n.content}</div>
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 font-bold text-blue-700">
                           {n.category}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-medium text-navy-800">{n.audience}</td>
+                      <td className="px-4 py-3.5 font-medium text-[#2F3C50]">{n.audience}</td>
                       <td className="px-4 py-3.5 space-y-1">
                         <div>
                           <button
@@ -410,7 +410,7 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                                 ? 'bg-red-50 text-red-700 border border-red-200'
                                 : n.expiresAt
                                 ? 'bg-blue-50 text-blue-700'
-                                : 'text-navy-400 font-medium'
+                                : 'text-[#94A3B8] font-medium'
                             }`}
                           >
                             <Clock className="h-2.5 w-2.5" />
@@ -418,14 +418,14 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-navy-600">
+                      <td className="px-4 py-3.5 text-[#475569]">
                         {new Date(n.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => setPreviewNotice(n)}
-                            className="p-1.5 rounded-lg text-navy-600 hover:bg-navy-100 hover:text-navy-950 transition"
+                            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#E8EFF7] hover:text-[#232C3B] transition"
                             title="Preview notice"
                           >
                             <Eye className="h-4 w-4" />
@@ -459,19 +459,19 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSave}
-            className="w-full max-w-xl rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
-              <h2 className="text-base font-black text-navy-950">
+            <div className="flex items-center justify-between border-b border-[#D5E2F0] pb-3">
+              <h2 className="text-base font-black text-[#232C3B]">
                 {editingNotice ? 'Edit Notice' : 'Create New Notice'}
               </h2>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1.5 text-navy-400 hover:bg-navy-100"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#E8EFF7]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -482,25 +482,25 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
             )}
 
             <div>
-              <label className="block text-xs font-bold text-navy-900 mb-1">Title</label>
+              <label className="block text-xs font-bold text-[#232C3B] mb-1">Title</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Enter notice title..."
-                className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-semibold text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-semibold text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-navy-900 mb-1">Content Body</label>
+              <label className="block text-xs font-bold text-[#232C3B] mb-1">Content Body</label>
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 rows={4}
                 placeholder="Write full notice description..."
-                className="w-full rounded-xl border border-navy-200 bg-navy-50/50 p-2.5 text-xs font-medium text-navy-950 focus:border-blue-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-2.5 text-xs font-medium text-[#232C3B] focus:border-blue-500 focus:bg-white focus:outline-none"
                 required
               />
             </div>
@@ -530,10 +530,10 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                       <FileText className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-navy-950 truncate">
+                      <p className="text-xs font-bold text-[#232C3B] truncate">
                         {attachmentName || 'Attached Document'}
                       </p>
-                      <p className="text-[10px] font-medium text-navy-500">
+                      <p className="text-[10px] font-medium text-[#64748B]">
                         {attachmentSize ? `Size: ${attachmentSize}` : 'Document attached'}
                       </p>
                     </div>
@@ -545,8 +545,8 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               ) : (
                 <label className="flex flex-col items-center justify-center border-2 border-dashed border-blue-200 rounded-xl p-4 bg-white hover:bg-blue-50/50 cursor-pointer transition text-center">
                   <Upload className="h-6 w-6 text-blue-600 mb-1" />
-                  <span className="text-xs font-bold text-navy-900">Upload Document / File</span>
-                  <span className="text-[10px] text-navy-500 font-medium mt-0.5">
+                  <span className="text-xs font-bold text-[#232C3B]">Upload Document / File</span>
+                  <span className="text-[10px] text-[#64748B] font-medium mt-0.5">
                     Click to select PDF, DOC, DOCX, PNG, JPG, or TXT (Max 8MB)
                   </span>
                   <input
@@ -560,18 +560,18 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
             </div>
 
             {/* TTL Expiry Settings */}
-            <div className="rounded-xl border border-navy-100 bg-navy-50/50 p-3.5 space-y-3">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-navy-900">
-                <Clock className="h-4 w-4 text-navy-600" />
+            <div className="rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-3.5 space-y-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#232C3B]">
+                <Clock className="h-4 w-4 text-[#475569]" />
                 <span>Notice TTL Expiry Settings</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-navy-900 mb-1">Expiry TTL Preset</label>
+                  <label className="block text-[11px] font-bold text-[#232C3B] mb-1">Expiry TTL Preset</label>
                   <select
                     value={ttlOption}
                     onChange={(e) => setTtlOption(e.target.value as 'never' | '7' | '30' | '90' | 'custom')}
-                    className="w-full rounded-xl border border-navy-200 bg-white p-2 text-xs font-semibold text-navy-950 focus:outline-none"
+                    className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2 text-xs font-semibold text-[#232C3B] focus:outline-none"
                   >
                     <option value="never">No Expiry (Permanent Notice)</option>
                     <option value="7">Expire in 7 Days</option>
@@ -583,12 +583,12 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
                 {ttlOption === 'custom' && (
                   <div>
-                    <label className="block text-[11px] font-bold text-navy-900 mb-1">Select Custom Expiry Date</label>
+                    <label className="block text-[11px] font-bold text-[#232C3B] mb-1">Select Custom Expiry Date</label>
                     <input
                       type="date"
                       value={customExpiryDate}
                       onChange={(e) => setCustomExpiryDate(e.target.value)}
-                      className="w-full rounded-xl border border-navy-200 bg-white p-2 text-xs font-semibold text-navy-950 focus:outline-none"
+                      className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2 text-xs font-semibold text-[#232C3B] focus:outline-none"
                       required={ttlOption === 'custom'}
                     />
                   </div>
@@ -598,11 +598,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Category</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as NoticeCategory)}
-                  className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                 >
                   <option value="Academic">Academic</option>
                   <option value="Administrative">Administrative</option>
@@ -612,11 +612,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Target Audience</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Target Audience</label>
                 <select
                   value={audience}
                   onChange={(e) => setAudience(e.target.value as NoticeAudience)}
-                  className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                 >
                   <option value="All">All (Students & Staff)</option>
                   <option value="Students">Students Only</option>
@@ -627,11 +627,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Priority</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Priority</label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as NoticePriority)}
-                  className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                 >
                   <option value="Low">Low</option>
                   <option value="Medium">Medium</option>
@@ -641,11 +641,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy-900 mb-1">Status</label>
+                <label className="block text-xs font-bold text-[#232C3B] mb-1">Status</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as NoticeStatus)}
-                  className="w-full rounded-xl border border-navy-200 bg-white p-2.5 text-xs font-semibold text-navy-950 focus:outline-none"
+                  className="w-full rounded-xl border border-[#D5E2F0] bg-white p-2.5 text-xs font-semibold text-[#232C3B] focus:outline-none"
                 >
                   <option value="published">Published</option>
                   <option value="draft">Draft</option>
@@ -654,11 +654,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-navy-100">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#D5E2F0]">
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-navy-600 hover:text-navy-950"
+                className="px-4 py-2 text-xs font-bold text-[#475569] hover:text-[#232C3B]"
               >
                 Cancel
               </button>
@@ -676,22 +676,22 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
       {/* Preview Modal */}
       {previewNotice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-navy-100 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D5E2F0] pb-3">
               <span className="inline-block rounded-md bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">
                 Notice Preview
               </span>
               <button
                 onClick={() => setPreviewNotice(null)}
-                className="rounded-lg p-1.5 text-navy-400 hover:bg-navy-100"
+                className="rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#E8EFF7]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <h3 className="text-lg font-black text-navy-950">{previewNotice.title}</h3>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-navy-500">
+            <h3 className="text-lg font-black text-[#232C3B]">{previewNotice.title}</h3>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#64748B]">
               <span>Target: {previewNotice.audience}</span>
               <span>·</span>
               <span>Category: {previewNotice.category}</span>
@@ -699,7 +699,7 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               <span>By {previewNotice.author}</span>
             </div>
 
-            <div className="rounded-xl bg-navy-50 p-4 text-xs leading-relaxed text-navy-800 whitespace-pre-wrap">
+            <div className="rounded-xl bg-[#F8FBFF] p-4 text-xs leading-relaxed text-[#2F3C50] whitespace-pre-wrap">
               {previewNotice.content}
             </div>
 
@@ -711,11 +711,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                     <FileText className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-navy-950 truncate">
+                    <p className="text-xs font-bold text-[#232C3B] truncate">
                       {previewNotice.attachmentName || 'Attached Document'}
                     </p>
                     {previewNotice.attachmentSize && (
-                      <p className="text-[10px] font-medium text-navy-500">
+                      <p className="text-[10px] font-medium text-[#64748B]">
                         {previewNotice.attachmentSize}
                       </p>
                     )}
@@ -733,11 +733,11 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               </div>
             )}
 
-            <div className="flex items-center justify-between pt-2 border-t border-navy-100 text-xs text-navy-500">
+            <div className="flex items-center justify-between pt-2 border-t border-[#D5E2F0] text-xs text-[#64748B]">
               <span>{getExpiryLabel(previewNotice).text}</span>
               <button
                 onClick={() => setPreviewNotice(null)}
-                className="rounded-xl bg-navy-900 px-4 py-2 font-bold text-white"
+                className="rounded-xl bg-[#2F3C50] px-4 py-2 font-bold text-white"
               >
                 Close Preview
               </button>
@@ -748,20 +748,20 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-navy-100 bg-white p-6 shadow-2xl text-center space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#232C3B]/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-[16px] border border-[#D5E2F0] bg-white p-6 shadow-2xl text-center space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
               <Archive className="h-6 w-6" />
             </div>
-            <h3 className="text-base font-black text-navy-950">Delete Notice?</h3>
-            <p className="text-xs text-navy-600 font-medium">
+            <h3 className="text-base font-black text-[#232C3B]">Delete Notice?</h3>
+            <p className="text-xs text-[#475569] font-medium">
               Are you sure you want to delete this notice? This action will generate an audit log entry.
             </p>
 
             <div className="flex justify-center gap-3 pt-2">
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="rounded-xl border border-navy-200 bg-white px-4 py-2 text-xs font-bold text-navy-800"
+                className="rounded-xl border border-[#D5E2F0] bg-white px-4 py-2 text-xs font-bold text-[#2F3C50]"
               >
                 Cancel
               </button>
