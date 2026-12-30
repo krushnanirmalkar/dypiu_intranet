@@ -43,6 +43,11 @@ async function initDatabase() {
     // Seed default initial data if tables are empty
     await seedDefaultData();
 
+    // A notice must not live on in a user's feed after it is gone: clear the
+    // "New Notice: …" alerts left behind by deletions made before notices were
+    // linked to their notifications by id.
+    await removeOrphanedNoticeNotifications();
+
     isInitialized = true;
     console.log("PostgreSQL Database Schema & Tables Initialized Successfully.");
     return true;
@@ -50,6 +55,27 @@ async function initDatabase() {
     isInitialized = false;
     console.error("PostgreSQL initialization failed:", err);
     throw err;
+  }
+}
+
+async function removeOrphanedNoticeNotifications() {
+  try {
+    const res = await pool.query(
+      `DELETE FROM notifications n
+        WHERE n.type = 'notice'
+          AND (
+                (n.source_id IS NOT NULL AND NOT EXISTS
+                  (SELECT 1 FROM notices src WHERE src.id = n.source_id))
+             OR (n.source_id IS NULL AND n.title LIKE 'New Notice:%' AND NOT EXISTS
+                  (SELECT 1 FROM notices src WHERE 'New Notice: ' || btrim(src.title) = n.title))
+          )`
+    );
+    if (res.rowCount > 0) {
+      console.log(`Removed ${res.rowCount} notification(s) whose notice had already been deleted.`);
+    }
+  } catch (err) {
+    // Housekeeping only — never let it block the portal from starting.
+    console.error("Notice notification cleanup skipped:", err.message);
   }
 }
 

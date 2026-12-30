@@ -65,6 +65,31 @@ function setupDbMock() {
       return { rows: [...mockStore.audit_logs] };
     }
 
+    // Write statements are matched before "FROM notifications" below, which
+    // would otherwise swallow every statement that names the table.
+    if (sql.includes("DELETE FROM notifications")) {
+      if (sql.includes("source_id = $1")) {
+        // Cascade from a notice that was deleted or withdrawn: match on the
+        // generating notice (source_id) or the generated title.
+        const [noticeId, autoTitle] = params;
+        mockStore.notifications = mockStore.notifications.filter(
+          n => !(n.type === "notice" && (n.sourceId === noticeId || n.title === autoTitle))
+        );
+      } else {
+        const id = params[0];
+        mockStore.notifications = mockStore.notifications.filter(n => n.id !== id);
+      }
+      return { rows: [] };
+    }
+
+    if (sql.includes("UPDATE notifications")) {
+      const [title, message, targetAudience, sourceId] = params;
+      mockStore.notifications = mockStore.notifications.map(n =>
+        (n.type === "notice" && n.sourceId === sourceId ? { ...n, title, message, targetAudience } : n)
+      );
+      return { rows: [] };
+    }
+
     if (sql.includes("FROM notifications")) {
       const allowedAudiences = params[0];
       let rows = [...mockStore.notifications];
@@ -77,16 +102,11 @@ function setupDbMock() {
     if (sql.includes("INSERT INTO notifications")) {
       const notif = {
         id: params[0], title: params[1], message: params[2], type: params[3],
-        targetAudience: params[4], linkUrl: params[5], createdAt: params[6], createdBy: params[7]
+        targetAudience: params[4], linkUrl: params[5], sourceId: params[6],
+        createdAt: params[7], createdBy: params[8]
       };
       mockStore.notifications.unshift(notif);
       return { rows: [notif] };
-    }
-
-    if (sql.includes("DELETE FROM notifications")) {
-      const id = params[0];
-      mockStore.notifications = mockStore.notifications.filter(n => n.id !== id);
-      return { rows: [] };
     }
 
     if (sql.includes("FROM applications")) {
@@ -389,14 +409,73 @@ async function runTests() {
     assert.ok(fetched, "Should fetch notice by ID");
     assert.strictEqual(fetched.title, "Test Notice");
 
-    // Update notice
-    const updated = await store.updateNotice(notice.id, { title: "Updated Test Notice", status: "draft" }, mockReq);
-    assert.strictEqual(updated.title, "Updated Test Notice");
-    assert.strictEqual(updated.status, "draft");
+    // Editing a published notice keeps the user-side notification in step.
+    const renamed = await store.updateNotice(notice.id, { title: "Renamed Test Notice" }, mockReq);
+    assert.strictEqual(renamed.title, "Renamed Test Notice");
+    {
+      const afterRename = await store.getNotifications();
+      assert.ok(
+        afterRename.some(n => n.title === "New Notice: Renamed Test Notice"),
+        "Renaming a published notice should update its notification, not leave a stale copy"
+      );
+    }
 
-    // Delete notice
+    // Withdrawing it takes it off the user's screens as well.
+    const drafted = await store.updateNotice(notice.id, { title: "Updated Test Notice", status: "draft" }, mockReq);
+    assert.strictEqual(drafted.title, "Updated Test Notice");
+    assert.strictEqual(drafted.status, "draft");
+    {
+      const afterDraft = await store.getNotifications();
+      assert.ok(
+        !afterDraft.some(n => n.sourceId === notice.id),
+        "Un-publishing a notice should remove its notification"
+      );
+    }
+
+    // Re-publishing brings the user-side row back.
+    const republished = await store.updateNotice(notice.id, { status: "published" }, mockReq);
+    assert.strictEqual(republished.status, "published");
+    {
+      const afterPublish = await store.getNotifications();
+      assert.ok(
+        afterPublish.some(n => n.sourceId === notice.id && n.title === "New Notice: Updated Test Notice"),
+        "Re-publishing a notice should notify users again"
+      );
+    }
+
+    // Delete notice — the alert it generated must go with it.
     const deleted = await store.deleteNotice(notice.id, mockReq);
     assert.strictEqual(deleted, true, "Delete notice should return true");
+    {
+      const afterDelete = await store.getNotifications();
+      assert.ok(
+        !afterDelete.some(n => n.sourceId === notice.id),
+        "Deleting a notice in the publisher portal must remove the notifications it generated"
+      );
+    }
+
+    // Alerts stored before notices were linked by id are still traced by title.
+    {
+      const legacyTitle = "New Notice: Legacy Notice";
+      await store.createNotification({
+        title: legacyTitle,
+        message: "Alert created before notices were linked to their notifications",
+        type: "notice",
+        targetAudience: "All"
+      }, mockReq);
+      const legacyNotice = await store.createNotice({
+        title: "Legacy Notice",
+        content: "Notice whose alert predates the source link",
+        audience: "All",
+        status: "draft"
+      }, mockReq);
+      await store.deleteNotice(legacyNotice.id, mockReq);
+      const afterLegacy = await store.getNotifications();
+      assert.ok(
+        !afterLegacy.some(n => n.title === legacyTitle),
+        "A notice alert with no source link must still be cleared by its title"
+      );
+    }
     console.log("  ✓ Notice CRUD & Auto-Notification Broadcast working correctly");
   }
 

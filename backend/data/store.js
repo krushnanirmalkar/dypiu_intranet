@@ -137,6 +137,43 @@ async function deleteApplication(id, req) {
 // Notices Methods
 // -------------------------
 
+/** The bell notification the portal publishes on the user's side whenever a
+ *  notice goes live. Built in one place so create / update / delete all agree
+ *  on it — see removeNoticeNotifications(). */
+const NOTICE_NOTIFICATION_PREFIX = "New Notice:";
+
+const noticeNotificationTitle = (title) =>
+  `${NOTICE_NOTIFICATION_PREFIX} ${String(title ?? "").trim()}`;
+
+const noticeNotificationMessage = (notice) =>
+  `A new notice has been published for ${notice.audience}: ${String(notice.title ?? "").trim()}`;
+
+/** Removes the user-side notifications that were generated from a notice, so a
+ *  notice deleted (or unpublished) in the publisher portal stops showing on the
+ *  user's dashboard, bell and notifications page. Matches on source_id for rows
+ *  stored after that column existed, and falls back on the exact generated
+ *  title so older rows are cleaned up too. */
+async function removeNoticeNotifications(noticeId, noticeTitle) {
+  const title = String(noticeTitle ?? "").trim();
+  await db.query(
+    `DELETE FROM notifications
+      WHERE type = 'notice'
+        AND (source_id = $1 OR ($2 <> '' AND title = $2))`,
+    [noticeId || null, title ? noticeNotificationTitle(title) : ""]
+  );
+}
+
+/** Keeps the generated notification's wording in step with edits to the notice,
+ *  so the dashboard inbox never shows a stale copy of a renamed notice. */
+async function syncNoticeNotification(notice) {
+  await db.query(
+    `UPDATE notifications
+        SET title = $1, message = $2, target_audience = $3
+      WHERE type = 'notice' AND source_id = $4`,
+    [noticeNotificationTitle(notice.title), noticeNotificationMessage(notice), notice.audience, notice.id]
+  );
+}
+
 async function getNotices(filters = {}) {
   const { category, audience, status, checkExpiry } = filters;
   const res = await db.query(
@@ -200,11 +237,12 @@ async function createNotice(noticeData, req) {
   if (newNotice.status === "published") {
     try {
       await createNotification({
-        title: `New Notice: ${newNotice.title}`,
-        message: `A new notice has been published for ${newNotice.audience}: ${newNotice.title}`,
+        title: noticeNotificationTitle(newNotice.title),
+        message: noticeNotificationMessage(newNotice),
         type: "notice",
         targetAudience: newNotice.audience,
-        linkUrl: "/notifications"
+        linkUrl: "/notifications",
+        sourceId: id
       }, req);
     } catch (err) {
       console.error("Failed to auto-create notice notification:", err.message);
@@ -233,14 +271,30 @@ async function updateNotice(id, updates, req) {
   if (updated.status === "published" && existing.status !== "published") {
     try {
       await createNotification({
-        title: `New Notice: ${updated.title}`,
-        message: `A new notice has been published for ${updated.audience}: ${updated.title}`,
+        title: noticeNotificationTitle(updated.title),
+        message: noticeNotificationMessage(updated),
         type: "notice",
         targetAudience: updated.audience,
-        linkUrl: "/notifications"
+        linkUrl: "/notifications",
+        sourceId: id
       }, req);
     } catch (err) {
       console.error("Failed to auto-create notice notification:", err.message);
+    }
+  } else if (updated.status === "published") {
+    // Still published: keep the copy users are looking at in step with the edit.
+    try {
+      await syncNoticeNotification(updated);
+    } catch (err) {
+      console.error("Failed to sync notice notification:", err.message);
+    }
+  } else if (existing.status === "published") {
+    // Withdrawn (draft / archived): it must leave the user's screens as well.
+    // Matched on the previous title because the row being removed still holds it.
+    try {
+      await removeNoticeNotifications(id, existing.title);
+    } catch (err) {
+      console.error("Failed to remove notice notification:", err.message);
     }
   }
 
@@ -252,6 +306,13 @@ async function deleteNotice(id, req) {
   if (!existing) return false;
 
   await db.query("DELETE FROM notices WHERE id = $1", [id]);
+  // A notice must not outlive itself: drop the notification rows it generated so
+  // it disappears from the user's dashboard inbox, bell and notifications page.
+  try {
+    await removeNoticeNotifications(id, existing.title);
+  } catch (err) {
+    console.error("Failed to remove notice notifications on delete:", err.message);
+  }
   await recordAuditEvent(req, "notice.deleted", "notice", id, `Deleted notice '${existing.title}'`);
   return true;
 }
@@ -301,14 +362,15 @@ async function createNotification(data, req) {
     type: data.type || "info",
     targetAudience: data.targetAudience || "All",
     linkUrl: data.linkUrl ? data.linkUrl.trim() : null,
+    sourceId: data.sourceId ? String(data.sourceId) : null,
     createdAt: now,
     createdBy: actorEmail
   };
 
   await db.query(
-    `INSERT INTO notifications (id, title, message, type, target_audience, link_url, created_at, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [notif.id, notif.title, notif.message, notif.type, notif.targetAudience, notif.linkUrl, notif.createdAt, notif.createdBy]
+    `INSERT INTO notifications (id, title, message, type, target_audience, link_url, source_id, created_at, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [notif.id, notif.title, notif.message, notif.type, notif.targetAudience, notif.linkUrl, notif.sourceId, notif.createdAt, notif.createdBy]
   );
 
   await recordAuditEvent(req, "notification.created", "notification", notif.id, `Created notification '${notif.title}'`);

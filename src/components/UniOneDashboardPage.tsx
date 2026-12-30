@@ -1005,13 +1005,15 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                     <h1 className="ui-detail-title">{selectedItem.title}</h1>
                     <p className="ui-detail-body">{selectedItem.body}</p>
                     <div className="ui-detail-actions">
-                      <button
-                        type="button"
-                        className="ui-btn-primary"
-                        onClick={() => openInboxCta(selectedItem)}
-                      >
-                        {selectedItem.ctaLabel}
-                      </button>
+                      {(selectedItem.ctaPage || selectedItem.ctaUrl) && (
+                        <button
+                          type="button"
+                          className="ui-btn-primary"
+                          onClick={() => openInboxCta(selectedItem)}
+                        >
+                          {selectedItem.ctaLabel}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={`ui-btn-secondary ${isSelectedDone ? 'is-done' : ''}`}

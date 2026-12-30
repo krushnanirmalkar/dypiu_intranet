@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import type { ApplicationItem, NotificationItem, UserProfile, UserRole } from '../types';
 import { mockNotifications } from '../data/mockData';
@@ -7,7 +7,6 @@ import { DEV_PREVIEW_APPLICATIONS, DEV_PREVIEW_USER, toTitleCase, type Authentic
 import { ApplicationsPage } from '../pages/ApplicationsPage';
 import { AuditPage } from '../pages/AuditPage';
 import { LoginPage } from '../pages/LoginPage';
-import { NoticesPage } from '../pages/NoticesPage';
 import { NotificationsPage } from '../pages/NotificationsPage';
 import { PoliciesPage } from '../pages/PoliciesPage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
@@ -31,6 +30,10 @@ import { PoliciesAdminPage } from '../admin/pages/PoliciesAdminPage';
 import { AuditLogAdminPage } from '../admin/pages/AuditLogAdminPage';
 import { AccessControlAdminPage } from '../admin/pages/AccessControlAdminPage';
 import { NotificationsAdminPage } from '../admin/pages/NotificationsAdminPage';
+
+/** Shortest gap between two automatic re-reads of the notices feed (ms). */
+const FEED_SYNC_MIN_GAP_MS = 10_000;
+
 interface SessionUser {
   sub: string;
   name: string;
@@ -171,7 +174,6 @@ const getInitialNavFromPath = (path: string): string => {
   if (path === '/privacy-policy' || path === '/privacy') return 'privacy';
   if (path === '/terms-and-conditions' || path === '/terms' || path === '/terms-of-service') return 'terms';
   if (path === '/contact' || path === '/help' || path === '/support') return 'support';
-  if (path === '/notices') return 'notices';
   if (path === '/applications') return 'applications';
   if (path === '/notifications') return 'notifications';
   if (path === '/documents' || path === '/policies') return 'documents';
@@ -321,55 +323,78 @@ export const MainApp: React.FC = () => {
     void loadApplications();
   }, [authenticated, isSignedOutPage, isLoginPage]);
 
+  // Notices and notifications are live rows, not a one-time snapshot: whatever
+  // the publisher deletes or withdraws has to leave the user's screens too.
+  const loadNotifications = useCallback(async () => {
+    try {
+      const response = await fetch('/api/notifications', { method: 'GET', credentials: 'include' });
+      if (!response.ok) return;
+      const loaded = normalizeNotifications(await response.json());
+      // An empty response is a real answer: it must clear rows that no longer
+      // exist instead of leaving the previous ones on screen.
+      setNotifications(loaded);
+    } catch {
+      // keep the rows already on screen
+    }
+  }, []);
+
+  const loadNoticesAndPolicies = useCallback(async () => {
+    try {
+      const [noticesRes, policiesRes] = await Promise.all([
+        fetch('/api/notices', { method: 'GET', credentials: 'include' }).catch(() => null),
+        fetch('/api/policies', { method: 'GET', credentials: 'include' }).catch(() => null),
+      ]);
+
+      if (noticesRes && noticesRes.ok) {
+        const data = await noticesRes.json() as { notices?: any[] };
+        if (data && Array.isArray(data.notices)) {
+          setNotices(data.notices);
+        }
+      }
+      if (policiesRes && policiesRes.ok) {
+        const data = await policiesRes.json() as { policies?: any[] };
+        if (data && Array.isArray(data.policies)) {
+          setPolicies(data.policies);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load notices or policies:', err);
+    }
+  }, []);
+
   useEffect(() => {
     if (isSignedOutPage || isLoginPage) return;
-
-    const loadNotifications = async () => {
-      try {
-        const response = await fetch('/api/notifications', { method: 'GET', credentials: 'include' });
-        if (response.ok) {
-          const loaded = normalizeNotifications(await response.json());
-          if (loaded.length > 0) {
-            setNotifications(loaded);
-          }
-        }
-      } catch {
-        // keep fallback notifications
-      }
-    };
-
     void loadNotifications();
-  }, [authenticated, isSignedOutPage, isLoginPage]);
+  }, [authenticated, isSignedOutPage, isLoginPage, loadNotifications]);
 
   useEffect(() => {
     if (isSignedOutPage || !authenticated) return;
+    void loadNoticesAndPolicies();
+  }, [authenticated, isSignedOutPage, loadNoticesAndPolicies]);
 
-    const loadData = async () => {
-      try {
-        const [noticesRes, policiesRes] = await Promise.all([
-          fetch('/api/notices', { method: 'GET', credentials: 'include' }).catch(() => null),
-          fetch('/api/policies', { method: 'GET', credentials: 'include' }).catch(() => null),
-        ]);
+  // Coming back to the tab re-reads the feed, so a notice deleted in the
+  // publisher portal is gone from this page without a manual reload.
+  const lastFeedSyncRef = useRef(0);
 
-        if (noticesRes && noticesRes.ok) {
-          const data = await noticesRes.json() as { notices?: any[] };
-          if (data && Array.isArray(data.notices)) {
-            setNotices(data.notices);
-          }
-        }
-        if (policiesRes && policiesRes.ok) {
-          const data = await policiesRes.json() as { policies?: any[] };
-          if (data && Array.isArray(data.policies)) {
-            setPolicies(data.policies);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load notices or policies:', err);
-      }
+  useEffect(() => {
+    if (isSignedOutPage || isLoginPage || isPreviewMode || !authenticated) return;
+
+    const syncFeed = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastFeedSyncRef.current < FEED_SYNC_MIN_GAP_MS) return;
+      lastFeedSyncRef.current = now;
+      void loadNotifications();
+      void loadNoticesAndPolicies();
     };
 
-    void loadData();
-  }, [authenticated, isSignedOutPage]);
+    window.addEventListener('focus', syncFeed);
+    window.addEventListener('visibilitychange', syncFeed);
+    return () => {
+      window.removeEventListener('focus', syncFeed);
+      window.removeEventListener('visibilitychange', syncFeed);
+    };
+  }, [authenticated, isSignedOutPage, isLoginPage, isPreviewMode, loadNotifications, loadNoticesAndPolicies]);
 
   const currentUser = useMemo(
     () => authenticatedUser && currentRole ? buildProfile(authenticatedUser, currentRole) : null,
@@ -662,24 +687,12 @@ export const MainApp: React.FC = () => {
               />
 
               {/* Priority Features 2 & 3: Notice Board & Upcoming Events (Top 3 records + Show all) */}
+              {/* No notice board page: "View all" opens the section's own list. */}
               <NoticeBoardAndEventsSection
                 notices={notices}
-                onViewAllNotices={() => handleNavigate('notices')}
                 onViewAllEvents={() => handleNavigate('events')}
               />
             </div>
-          )}
-
-          {currentNav === 'notices' && (
-            <NoticesPage
-              user={currentUser}
-              onOpenCreateNotice={() => {
-                handleNavigate('admin');
-                setAdminTab('notices');
-                setOpenNoticeCreateModal(true);
-              }}
-              onBack={() => handleNavigate('dashboard')}
-            />
           )}
 
           {currentNav === 'notifications' && (

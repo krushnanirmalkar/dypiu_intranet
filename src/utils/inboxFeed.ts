@@ -15,7 +15,9 @@ export interface InboxItem {
   group: InboxGroup;
   meta: string;
   body: string;
-  ctaLabel: string;
+  /** Omitted when the item has nothing to open: the full text is already shown
+   * in the reading pane, so no action button is rendered. */
+  ctaLabel?: string;
   ctaUrl?: string;
   /** Internal portal page to navigate to (used instead of ctaUrl when set). */
   ctaPage?: string;
@@ -147,9 +149,9 @@ const noticeToItem = (notice: FeedNotice): InboxItem => {
     category,
     group: groupFor(sortAt),
     meta: `${source} · ${kindLabel(category)} · ${activeDueAt !== null ? `due ${longDate(activeDueAt)}` : longDate(stamp)}`,
-    body: (notice.content ?? '').trim() || 'The full text of this notice is on the notices board.',
-    ctaLabel: 'View notices board',
-    ctaPage: 'notices',
+    // The notice's own text is shown in the reading pane, so a notice row needs
+    // no link of its own.
+    body: (notice.content ?? '').trim() || 'No further details were published with this notice.',
     sortAt
   };
 };
@@ -159,9 +161,9 @@ const notificationCta = (linkUrl?: string): Pick<InboxItem, 'ctaLabel' | 'ctaUrl
   if (/^https?:\/\//i.test(link)) return { ctaLabel: 'Open link', ctaUrl: link };
   if (link.startsWith('/')) {
     const page = link.replace(/^\/+/, '').split('/')[0] || 'notifications';
-    return page === 'notices'
-      ? { ctaLabel: 'View notices board', ctaPage: 'notices' }
-      : { ctaLabel: 'View notifications', ctaPage: page };
+    // There is no standalone notice board page: notice alerts live in
+    // Notifications, and older rows that still link to /notices land there too.
+    return { ctaLabel: 'View notifications', ctaPage: page === 'notices' ? 'notifications' : page };
   }
   return { ctaLabel: 'View notifications', ctaPage: 'notifications' };
 };

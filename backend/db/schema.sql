@@ -93,12 +93,19 @@ CREATE TABLE IF NOT EXISTS notifications (
   type VARCHAR(50) DEFAULT 'info',
   target_audience VARCHAR(100) DEFAULT 'All',
   link_url TEXT,
+  -- For auto-generated rows: the id of the record (notice, ...) that produced
+  -- this notification, so it can be removed when that record goes away.
+  source_id VARCHAR(100),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   created_by VARCHAR(255) DEFAULT 'University Administration'
 );
+
+-- Existing databases get the column on the next boot (schema.sql re-runs at startup).
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS source_id VARCHAR(100);
 
 CREATE INDEX IF NOT EXISTS idx_access_rules_target ON access_rules (LOWER(TRIM(target_value)));
 CREATE INDEX IF NOT EXISTS idx_notices_status ON notices (status);
 CREATE INDEX IF NOT EXISTS idx_policies_status ON policies (status);
 CREATE INDEX IF NOT EXISTS idx_applications_enabled ON applications (enabled);
 CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_source ON notifications (source_id);
