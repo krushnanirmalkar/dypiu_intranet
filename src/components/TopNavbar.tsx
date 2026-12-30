@@ -187,10 +187,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 notifications={notifications}
                 currentRole={user.role}
                 onMarkAllRead={onMarkAllRead}
-                onViewAll={() => {
-                  setIsNotifOpen(false);
-                  onNavigate('notifications');
-                }}
               />
             </div>
           )}

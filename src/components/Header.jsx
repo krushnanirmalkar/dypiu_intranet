@@ -3,6 +3,7 @@ import { Search, Bell, ChevronDown, KeyRound, User, Settings, LogOut, ArrowUpRig
 import dypiuLogo from '../assets/dypiu-logo.png';
 import { TopRightHeaderShape } from './DecorativeShapes';
 import { MobileProfileMenu } from './MobileProfileMenu';
+import { notificationCta } from '../utils/inboxFeed';
 
 export const Header = (/** @type {any} */ {
   onToggleSidebar,
@@ -18,7 +19,6 @@ export const Header = (/** @type {any} */ {
   const [isMobileProfileOpen, setIsMobileProfileOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [localUnreadCount, setLocalUnreadCount] = useState(3);
   const [selectedNotification, setSelectedNotification] = useState(null);
   const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
@@ -41,19 +41,30 @@ export const Header = (/** @type {any} */ {
     return 'bg-[#393678]/10 text-[#393678] border-[#393678]/25';
   };
 
-  const rawNotifications = propNotifications && propNotifications.length > 0 ? propNotifications : [
-    {
-      id: 'default-notif-1',
-      title: 'Welcome to DYPIU UniOne Intranet',
-      time: '7d ago',
-      message: 'Your central portal for campus notices, academic services, and digital resources is now active.',
-      isRead: false
-    }
-  ];
+  /* Exactly what the server has published for this role — the bell is now the
+     only alert list on these pages, so it shows real alerts and an honest empty
+     state instead of a fabricated "welcome" row. */
+  const rawNotifications = Array.isArray(propNotifications) ? propNotifications : [];
 
   const unreadCount = typeof propUnreadCount === 'number'
     ? propUnreadCount
-    : rawNotifications.filter((n) => !n.isRead).length || localUnreadCount;
+    : rawNotifications.filter((n) => !n.isRead).length;
+
+  /* The detail popup is the only place an alert is read on these pages, so it
+     keeps its action only when the alert really links somewhere usable. */
+  const detailCta = selectedNotification ? notificationCta(selectedNotification.linkUrl) : null;
+
+  const handleDetailCta = () => {
+    if (!detailCta) return;
+    const page = detailCta.ctaPage;
+    setSelectedNotification(null);
+    setIsNotifOpen(false);
+    if (detailCta.ctaUrl) {
+      window.open(detailCta.ctaUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onNavigate?.(page);
+  };
 
   // Handle clicking outside profile or notification dropdown to close them
   useEffect(() => {
@@ -183,22 +194,22 @@ export const Header = (/** @type {any} */ {
                       Recent Notifications
                     </h3>
                   </div>
-                  <button
-                    onClick={() => {
-                      setLocalUnreadCount(0);
-                      onMarkNotificationsRead?.();
-                    }}
-                    className="text-xs font-semibold text-[#393678] hover:text-[#00afef] flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Check className="w-3.5 h-3.5 text-[#393678]" /> Mark read
-                  </button>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={() => onMarkNotificationsRead?.()}
+                      className="text-xs font-semibold text-[#393678] hover:text-[#00afef] flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#393678]" /> Mark read
+                    </button>
+                  )}
                 </div>
 
                 <div className="border-b border-slate-100 my-3" />
 
-                {/* Main Notification Card(s) */}
+                {/* Main Notification Card(s) — the whole list, scrollable: there
+                    is no separate notifications page to hand the rest over to. */}
                 <div className="space-y-2 max-h-60 overflow-y-auto no-scrollbar scrollbar-hide [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                  {rawNotifications.slice(0, 3).map((item) => (
+                  {rawNotifications.map((item) => (
                     <div
                       key={item.id}
                       onClick={() => {
@@ -225,21 +236,16 @@ export const Header = (/** @type {any} */ {
                       </div>
                     </div>
                   ))}
+
+                  {rawNotifications.length === 0 && (
+                    <div className="py-6 text-center">
+                      <p className="text-xs font-bold text-[#393678]">You're all caught up</p>
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        No notices or alerts for {user.roleTitle || user.role || 'your role'} right now.
+                      </p>
+                    </div>
+                  )}
                 </div>
-
-                <div className="border-t border-slate-100 my-3" />
-
-                {/* Footer Action Link */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsNotifOpen(false);
-                    onNavigate?.('notifications');
-                  }}
-                  className="w-full text-center text-xs font-bold text-[#00afef] hover:text-[#002B5C] transition-colors cursor-pointer py-1"
-                >
-                  View all notifications &rarr;
-                </button>
               </div>
             )}
           </div>
@@ -472,18 +478,17 @@ export const Header = (/** @type {any} */ {
               {selectedNotification.message || selectedNotification.content}
             </div>
 
-            {/* Footer Actions */}
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedNotification(null);
-                  onNavigate?.('notifications');
-                }}
-                className="text-xs font-bold text-[#00afef] hover:text-[#002B5C] transition-colors cursor-pointer"
-              >
-                View all notifications &rarr;
-              </button>
+            {/* Footer Actions — "Open …" only when the alert links somewhere real */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              {detailCta?.ctaLabel && (
+                <button
+                  type="button"
+                  onClick={handleDetailCta}
+                  className="text-xs font-bold text-[#00afef] hover:text-[#002B5C] transition-colors cursor-pointer"
+                >
+                  {detailCta.ctaLabel} &rarr;
+                </button>
+              )}
 
               <button
                 type="button"

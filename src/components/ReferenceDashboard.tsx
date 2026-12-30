@@ -578,10 +578,6 @@ export default function ReferenceDashboard({
                   notifications={notifications}
                   currentRole={user.role}
                   onMarkAllRead={onMarkAllNotificationsRead}
-                  onViewAll={() => {
-                    setIsNotifOpen(false);
-                    onNavigate('notifications');
-                  }}
                 />
               </div>
             )}
@@ -862,7 +858,8 @@ export default function ReferenceDashboard({
               <div className="flex items-center gap-3">
                 <h3 className="text-base sm:text-lg font-serif font-bold text-white tracking-tight">Notice Board</h3>
               </div>
-              <a href="#notifications" onClick={(event) => { event.preventDefault(); onNavigate('notifications'); }} className="text-[11px] font-bold text-[#ec510d] hover:text-orange-300 hover:underline flex items-center gap-0.5">
+              {/* The notices live in the dashboard inbox; there is no separate board. */}
+              <a href="#inbox" onClick={(event) => { event.preventDefault(); onNavigate('dashboard'); }} className="text-[11px] font-bold text-[#ec510d] hover:text-orange-300 hover:underline flex items-center gap-0.5">
                 View All <ChevronRight className="size-3" />
               </a>
             </div>

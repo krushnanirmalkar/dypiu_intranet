@@ -7,7 +7,6 @@ import { DEV_PREVIEW_APPLICATIONS, DEV_PREVIEW_USER, toTitleCase, type Authentic
 import { ApplicationsPage } from '../pages/ApplicationsPage';
 import { AuditPage } from '../pages/AuditPage';
 import { LoginPage } from '../pages/LoginPage';
-import { NotificationsPage } from '../pages/NotificationsPage';
 import { PoliciesPage } from '../pages/PoliciesPage';
 import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
 import { TermsConditionsPage } from '../pages/TermsConditionsPage';
@@ -169,15 +168,47 @@ const normalizeApplications = (payload: unknown): ApplicationItem[] => {
   });
 };
 
+/** Screens that no longer exist, and the page that replaced them. A bookmark or
+ * an older link to a retired address lands on its replacement instead of on a
+ * blank content area. The standalone Notifications & Alerts page and the old
+ * notice board both live on now: the dashboard inbox. */
+const RETIRED_PAGES: Record<string, string> = {
+  notifications: 'dashboard',
+  notices: 'dashboard',
+};
+
+const resolvePage = (requested: string): string => RETIRED_PAGES[requested] ?? requested;
+
+/** Every page the portal can actually render. Anything outside this list falls
+ * through to the "ready to connect" placeholder, so no nav value is a dead end. */
+const RENDERED_PAGES = ['dashboard', 'home', 'admin', 'privacy', 'terms', 'applications', 'documents', 'support', 'audit'];
+
+/** One canonical address per page, so a legacy alias never stays in the bar. */
+const CANONICAL_PATHS: Record<string, string> = {
+  dashboard: '/',
+  privacy: '/privacy-policy',
+  terms: '/terms-and-conditions',
+  support: '/contact',
+  applications: '/applications',
+  documents: '/documents',
+  admin: '/admin',
+};
+
+/** Addresses that stand for another page: an alias or a retired screen. Leaving
+ * one in the bar while another page is on screen would make reload and Back go
+ * somewhere wrong. '/login' and '/signed-out' are deliberately absent — those
+ * belong to the sign-in flow, not to this router. */
+const NON_PAGE_PATHS = [...Object.values(CANONICAL_PATHS), '/home', '/privacy', '/terms', '/terms-of-service', '/help', '/support', '/policies', '/notifications', '/notices'];
+
 const getInitialNavFromPath = (path: string): string => {
   if (path === '/admin') return 'admin';
   if (path === '/privacy-policy' || path === '/privacy') return 'privacy';
   if (path === '/terms-and-conditions' || path === '/terms' || path === '/terms-of-service') return 'terms';
   if (path === '/contact' || path === '/help' || path === '/support') return 'support';
   if (path === '/applications') return 'applications';
-  if (path === '/notifications') return 'notifications';
   if (path === '/documents' || path === '/policies') return 'documents';
-  return 'dashboard';
+  // '/notifications' and '/notices' are retired; both resolve to the dashboard.
+  return resolvePage('dashboard');
 };
 
 // Local-only escape hatch: ?preview=1 opens the intranet with seed data and no
@@ -211,12 +242,29 @@ export const MainApp: React.FC = () => {
   const [openAppCreateModal, setOpenAppCreateModal] = useState(false);
   const [openPolicyCreateModal, setOpenPolicyCreateModal] = useState(false);
 
+  // Increments each time a "My Profile" / "Edit Profile" link is used: the
+  // profile card lives on the dashboard, so those links land there and open it.
+  const [accountCardSignal, setAccountCardSignal] = useState(0);
+
   useEffect(() => {
     const handlePopState = () => {
       setCurrentNav(getInitialNavFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Put the address bar in agreement with the page on screen: a legacy or
+  // retired URL ('/notifications', '/notices', '/privacy', …) is rewritten to
+  // the canonical address of the page that actually rendered, so refreshing or
+  // pressing Back never shows a screen that no longer exists.
+  useEffect(() => {
+    const path = window.location.pathname;
+    if (!NON_PAGE_PATHS.includes(path)) return;
+    const canonical = CANONICAL_PATHS[getInitialNavFromPath(path)];
+    if (canonical && path !== canonical) {
+      window.history.replaceState({}, '', canonical + window.location.search);
+    }
   }, []);
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
@@ -401,21 +449,38 @@ export const MainApp: React.FC = () => {
     [authenticatedUser, currentRole],
   );
 
-  const unreadNotifCount = currentRole
-    ? notifications.filter((item) => item.targetRoles.includes(currentRole) && !item.isRead).length
-    : 0;
+  /* Alerts addressed to the active role only — the bell badge and the bell list
+     must agree, and the bell list is now the whole list. */
+  const visibleNotifications = useMemo(
+    () =>
+      currentRole
+        ? notifications.filter(
+            (item) => !item.targetRoles?.length || item.targetRoles.includes(currentRole),
+          )
+        : [],
+    [notifications, currentRole],
+  );
+
+  const unreadNotifCount = visibleNotifications.filter((item) => !item.isRead).length;
 
   const openApplication = (app: ApplicationItem) => {
     if (/^https?:\/\//i.test(app.url)) window.open(app.url, '_blank', 'noopener,noreferrer');
     else window.location.assign(app.url);
   };
 
-  const handleNavigate = (page: string) => {
+  const handleNavigate = (requestedPage: string) => {
     if (mainScrollRef.current) {
       mainScrollRef.current.scrollTop = 0;
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const currentSearch = window.location.search;
+    // Retired screens go to their replacement; a profile link lands on the
+    // dashboard, which owns the account card, and opens that card.
+    let page = resolvePage(requestedPage);
+    if (page === 'profile') {
+      setAccountCardSignal((signal) => signal + 1);
+      page = 'dashboard';
+    }
     if (page === 'admin') {
       const canAccessAdmin = Boolean(
         currentUser?.isSuperAdmin ||
@@ -434,35 +499,14 @@ export const MainApp: React.FC = () => {
         }
         setCurrentNav('dashboard');
       }
-    } else if (page === 'privacy') {
-      if (window.location.pathname !== '/privacy-policy') {
-        window.history.pushState({}, '', '/privacy-policy' + currentSearch);
-      }
-      setCurrentNav('privacy');
-    } else if (page === 'terms') {
-      if (window.location.pathname !== '/terms-and-conditions') {
-        window.history.pushState({}, '', '/terms-and-conditions' + currentSearch);
-      }
-      setCurrentNav('terms');
-    } else if (page === 'support') {
-      if (window.location.pathname !== '/contact' && window.location.pathname !== '/help') {
-        window.history.pushState({}, '', '/contact' + currentSearch);
-      }
-      setCurrentNav('support');
-    } else if (page === 'dashboard') {
-      if (window.location.pathname !== '/') {
-        window.history.pushState({}, '', '/' + currentSearch);
-      }
-      setCurrentNav('dashboard');
     } else {
-      if (
-        window.location.pathname === '/admin' ||
-        window.location.pathname === '/privacy-policy' ||
-        window.location.pathname === '/terms-and-conditions' ||
-        window.location.pathname === '/contact' ||
-        window.location.pathname === '/help'
-      ) {
-        window.history.pushState({}, '', '/' + currentSearch);
+      // Every other page — dashboard, privacy, terms, support, applications,
+      // documents and anything without a page of its own — takes the address its
+      // entry in CANONICAL_PATHS gives it, and pages with no address clear the
+      // bar back to '/', so a reload shows what is actually on screen.
+      const targetPath = CANONICAL_PATHS[page] ?? '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath + currentSearch);
       }
       setCurrentNav(page);
     }
@@ -623,12 +667,24 @@ export const MainApp: React.FC = () => {
         notifications={notifications}
         notices={notices}
         unreadCount={unreadNotifCount}
+        openAccountCard={accountCardSignal}
         onMarkNotificationsRead={() => setNotifications((items) => items.map((item) => ({ ...item, isRead: true })))}
       />
     );
   }
 
   // Unified Reference Layout for Portal
+  const canViewAuditLog = Boolean(
+    currentUser.isSuperAdmin || currentUser.role === 'admin' || currentUser.permissions?.canManageAudit,
+  );
+  // A nav value with no page of its own (an application id, 'events', a legacy
+  // link) still shows a screen instead of an empty content area.
+  const placeholderTitle = (() => {
+    const match = applications.find((item) => item.id === currentNav);
+    if (match) return match.name;
+    return currentNav.replace(/[-_]+/g, ' ').replace(/^\w/, (letter) => letter.toUpperCase());
+  })();
+
   return (
     <div className="h-[100dvh] max-h-[100dvh] bg-[#F3F3F8] flex flex-col font-sans text-slate-800 antialiased selection:bg-[#00afef]/20 selection:text-[#393678] overflow-hidden">
       {/* Top Navigation Header - Permanently pinned at the top, never scrolls away */}
@@ -636,7 +692,7 @@ export const MainApp: React.FC = () => {
         onToggleSidebar={() => setIsReferenceSidebarOpen((prev) => !prev)}
         isSidebarOpen={isReferenceSidebarOpen}
         user={currentUser}
-        notifications={notifications}
+        notifications={visibleNotifications}
         unreadCount={unreadNotifCount}
         onMarkNotificationsRead={() => setNotifications((items) => items.map((item) => ({ ...item, isRead: true })))}
         onNavigate={handleNavigate}
@@ -687,20 +743,10 @@ export const MainApp: React.FC = () => {
               />
 
               {/* Priority Features 2 & 3: Notice Board & Upcoming Events (Top 3 records + Show all) */}
-              {/* No notice board page: "View all" opens the section's own list. */}
-              <NoticeBoardAndEventsSection
-                notices={notices}
-                onViewAllEvents={() => handleNavigate('events')}
-              />
+              {/* Neither has a page of its own: "View all" / "Show all" open the section's own
+                  list, so neither button leads to a placeholder. */}
+              <NoticeBoardAndEventsSection notices={notices} />
             </div>
-          )}
-
-          {currentNav === 'notifications' && (
-            <NotificationsPage
-              notifications={notifications}
-              onMarkAllRead={() => setNotifications((items) => items.map((item) => ({ ...item, isRead: true })))}
-              onBack={() => handleNavigate('dashboard')}
-            />
           )}
 
           {currentNav === 'privacy' && (
@@ -736,7 +782,7 @@ export const MainApp: React.FC = () => {
             />
           )}
 
-          {currentNav === 'audit' && (currentUser.isSuperAdmin || currentUser.role === 'admin' || currentUser.permissions?.canManageAudit) && (
+          {currentNav === 'audit' && canViewAuditLog && (
             <AuditPage />
           )}
 
@@ -747,9 +793,13 @@ export const MainApp: React.FC = () => {
             />
           )}
 
-          {['academics', 'events', 'settings'].includes(currentNav) && (
+          {/* Catch-all: every nav value that has no page — an application id
+              opened from the grid, 'events', a retired address a user typed
+              before it was redirected, a page this account may not open — gets
+              this card instead of an empty content area. */}
+          {(!RENDERED_PAGES.includes(currentNav) || (currentNav === 'audit' && !canViewAuditLog)) && (
             <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-xs max-w-xl mx-auto my-12">
-              <h2 className="text-xl font-bold capitalize text-[#393678] font-serif-custom">{currentNav}</h2>
+              <h2 className="text-xl font-bold text-[#393678] font-serif-custom">{placeholderTitle}</h2>
               <p className="mx-auto mt-2 max-w-md text-xs text-slate-500">This area is ready to connect to its university service.</p>
               <button
                 onClick={() => handleNavigate('dashboard')}

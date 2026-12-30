@@ -6,14 +6,14 @@ interface NotificationPanelProps {
   notifications: NotificationItem[];
   currentRole: UserRole;
   onMarkAllRead: () => void;
-  onViewAll?: () => void;
 }
 
+/** Lists every notification for the given role — there is no separate
+ * notifications screen to send the rest of the list to. */
 export const NotificationPanel: React.FC<NotificationPanelProps> = ({
   notifications,
   currentRole,
   onMarkAllRead,
-  onViewAll,
 }) => {
   const roleNotifs = notifications.filter((n) =>
     n.targetRoles.includes(currentRole)
@@ -78,16 +78,6 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         ))}
       </div>
 
-      {onViewAll && (
-        <div className="mt-4 pt-3 border-t border-navy-100 text-center">
-          <button
-            onClick={onViewAll}
-            className="text-xs font-extrabold text-blue-600 hover:text-blue-800 transition-colors"
-          >
-            View all notifications →
-          </button>
-        </div>
-      )}
     </div>
   );
 };

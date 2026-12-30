@@ -129,3 +129,75 @@ Unauthenticated or expired session → panel shows "Your session expired. Sign i
 5. Their policy on third-party app installs for student accounts (if installs are blocked, only staff can use the bridge).
 
 Until 1 and 2 exist, `CHAT_PROVIDER=googlechat` must stay off; the code path will be present but disabled, and the UI will never claim to be connected to Google Chat.
+
+---
+
+## 10. Retiring the "Notifications & Alerts" screen (2026-12-30)
+
+**Overview.** The standalone *Notifications & Alerts* page (`/notifications`, tabs All / Unread /
+Academic / Campus & Admin, "Mark all read", "Dashboard") is gone. It duplicated the dashboard
+inbox, which since the last session is built from the live feed (`buildInboxItems()`: published
+notices from `GET /api/notices` + the same alerts the bell shows from `GET /api/notifications`).
+One surface, one source of truth. Nothing else about the intranet's look or content changes.
+
+**Kept on purpose (not part of that screen):** the bell dropdown in the header and on the
+dashboard, the dashboard inbox and its reading pane, `GET /api/notifications`, and the admin
+portal's *Notifications* tab — that tab is how an admin publishes the alerts the bell and the
+inbox read, so removing it would silently kill a working feature.
+
+**Every entry point that used to reach the page, and where it now lands:**
+
+| Entry point | Was | Now |
+| --- | --- | --- |
+| Bell dropdown footer "View all notifications →" (header) | `/notifications` | link removed; the dropdown lists **all** unread+read alerts of the current role, scrollable, so nothing becomes unreachable |
+| Alert detail popup footer "View all notifications →" (header) | `/notifications` | link removed; popup already shows the full message, "Close" stays |
+| Dashboard inbox row CTA for an alert with no real link | `ctaPage: 'notifications'` | no CTA at all (row is already the alert, reading pane shows it); "Mark as done" stays |
+| Dashboard inbox row CTA for an alert linking to a portal page | `View notifications` | labelled for that page ("Open Uni Policies", "Open Applications", …) |
+| Alert row linking to `/notices` (legacy rows in the DB) | `/notifications` | no CTA (the notice text is already in the reading pane) |
+| `#/notifications`, `/notifications`, `/notices` typed or bookmarked | blank screen | dashboard, and the address bar is rewritten to `/` so refresh and Back stay sane |
+| Bell "View all" in the unused legacy `TopNavbar` / `ReferenceDashboard` | `/notifications` | dashboard (those files are imported by nothing; left in place, no dead link) |
+
+**Redirection defects the same scan found, fixed in the same pass:**
+1. `onNavigate('profile')` — header "My Profile", mobile menu "Edit Profile" (×2) — set the nav to a
+   page that no layout rendered, leaving the content area **empty**. Now lands on the dashboard with
+   its account card open.
+2. `handleNavigate(app.id)` for an application whose URL is relative (header of the apps grid) set an
+   arbitrary nav value — also an empty content area. Now any nav value with no page renders the
+   existing "This area is ready to connect to its university service" placeholder with its own title,
+   instead of a blank panel.
+3. Unknown/legacy paths keep resolving to the dashboard, and known pages (`/privacy-policy`,
+   `/terms-and-conditions`, `/contact`, `/help`) keep their own URLs on reload.
+
+**Also in this pass:** the legacy bell panel (`NotificationPanel.tsx`) lost its
+"View all notifications →" button and its `onViewAll` prop — it already lists every alert for
+the role, so nothing was lost — and the header bell now receives only the alerts addressed to the
+active role, so its badge count and its list can no longer disagree.
+
+The header bell also stopped inventing content: it used to fall back to a hardcoded
+"Welcome to DYPIU UniOne Intranet" row and a badge of 3 whenever the live list was empty. It now
+renders exactly what the server returns for the active role, shows "You're all caught up" when
+there is nothing, and hides **Mark read** when nothing is unread. (The real welcome alert is seeded
+server-side in `backend/db/index.js`, so nothing was lost — that copy was in addition to it.)
+
+On the home page, **Upcoming Events → Show all** also stopped pointing at a page that does not
+exist (`events`, which rendered the placeholder); it now opens the section's own full event list, the
+same way **Notice Board → View all** already behaved.
+
+**Not touched:** `NotificationItem` type, backend routes and the
+notification-cascade tests from the last session, notice publishing, the dock, the sidebar, footer
+links (`support` / `dashboard` / `privacy` / `terms` — all resolve to real pages).
+
+**Acceptance checklist.**
+1. No file in `src/` contains `NotificationsPage` or a `notifications` navigation target, and no
+   component renders a "Notifications & Alerts" heading (the only remaining mention of that name is
+   the comment on `RETIRED_PAGES` in `MainApp.tsx`, which exists to redirect it); `/notifications`
+   renders the dashboard with `/` in the address bar.
+2. Every `onNavigate(...)`/`handleNavigate(...)` value in the codebase resolves to a rendered page,
+   a placeholder or the admin portal — no value renders an empty content area.
+3. The header bell still shows every alert for my role (badge count = unread in that same list) and
+   still marks them read; with no alerts for the role it says "You're all caught up" and shows no
+   badge, no fake row and no Mark read button.
+4. The dashboard inbox still lists live notices + alerts; rows with no destination show only
+   "Mark as done"; rows pointing at a real page show that page's name.
+5. Admin portal can still publish an alert and it appears in the bell and the inbox.
+6. `npx tsc -b` and `npx oxlint` exit clean; no new test files.

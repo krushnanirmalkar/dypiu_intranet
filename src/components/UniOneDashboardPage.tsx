@@ -274,6 +274,9 @@ interface UniOneDashboardPageProps {
   notices?: FeedNotice[];
   unreadCount?: number;
   onMarkNotificationsRead?: () => void;
+  /** Bumped by the router when something asked for the profile page: the account
+   * card lives here, so this screen opens it instead of showing a blank page. */
+  openAccountCard?: number;
 }
 
 export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
@@ -283,7 +286,8 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   notifications = [],
   notices = [],
   unreadCount = 0,
-  onMarkNotificationsRead
+  onMarkNotificationsRead,
+  openAccountCard = 0
 }) => {
   const [chatOpen, setChatOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -372,6 +376,13 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [profileOpen]);
+
+  /* A "profile" navigation request from anywhere else in the portal lands here
+     with the account card already open (there is no separate profile page). */
+  useEffect(() => {
+    if (!openAccountCard) return;
+    setProfileOpen(true);
+  }, [openAccountCard]);
 
   useEffect(() => {
     if (assistantOpen || mayaNudgeDismissed) {

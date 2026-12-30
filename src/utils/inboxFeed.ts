@@ -156,16 +156,27 @@ const noticeToItem = (notice: FeedNotice): InboxItem => {
   };
 };
 
-const notificationCta = (linkUrl?: string): Pick<InboxItem, 'ctaLabel' | 'ctaUrl' | 'ctaPage'> => {
+/** Screens that no longer exist. Old rows in the database still point at them,
+ * so their links are dropped instead of turned into a dead navigation. */
+const RETIRED_LINK_PAGES = ['notifications', 'notices'];
+
+const pageLabel = (page: string) =>
+  page.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+/**
+ * The action on an alert row. Only a link that actually opens something gets a
+ * button: an external URL opens in a new tab, a portal path goes to that page.
+ * An alert with no link (or a link to a retired screen) gets no CTA — the whole
+ * message is already in the reading pane, and the former "View notifications"
+ * button led to the retired notifications screen.
+ */
+export const notificationCta = (linkUrl?: string): Pick<InboxItem, 'ctaLabel' | 'ctaUrl' | 'ctaPage'> => {
   const link = (linkUrl ?? '').trim();
   if (/^https?:\/\//i.test(link)) return { ctaLabel: 'Open link', ctaUrl: link };
-  if (link.startsWith('/')) {
-    const page = link.replace(/^\/+/, '').split('/')[0] || 'notifications';
-    // There is no standalone notice board page: notice alerts live in
-    // Notifications, and older rows that still link to /notices land there too.
-    return { ctaLabel: 'View notifications', ctaPage: page === 'notices' ? 'notifications' : page };
-  }
-  return { ctaLabel: 'View notifications', ctaPage: 'notifications' };
+  if (!link.startsWith('/')) return {};
+  const page = link.replace(/^\/+/, '').split('/')[0];
+  if (!page || RETIRED_LINK_PAGES.includes(page)) return {};
+  return { ctaLabel: `Open ${pageLabel(page)}`, ctaPage: page };
 };
 
 const notificationToItem = (notification: NotificationItem): InboxItem => {
@@ -191,7 +202,7 @@ const notificationToItem = (notification: NotificationItem): InboxItem => {
     category,
     group: groupFor(stamp),
     meta: `${source} · ${kindLabel(category)} · ${longDate(stamp)}`,
-    body: notification.message.trim() || 'Open the notifications page for the full message.',
+    body: (notification.message ?? '').trim() || 'No further details were published with this alert.',
     ctaLabel: cta.ctaLabel,
     ctaUrl: cta.ctaUrl,
     ctaPage: cta.ctaPage,
