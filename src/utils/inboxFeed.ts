@@ -118,6 +118,11 @@ const NOTIFICATION_SOURCE: Record<string, string> = {
  * part after the prefix. */
 const AUTO_NOTICE_PREFIX = /^new notice:\s*/i;
 
+/** Every row that comes off the notice board — a live notice or the alert a
+ * notice generated — carries this source. The publisher's own name is not shown
+ * to students; it stays on the record (`author`) for the publisher portal. */
+const NOTICE_SOURCE = 'Notice Board';
+
 const kindLabel = (category: InboxCategory) =>
   category === 'todo' ? 'Deadline' : category === 'events' ? 'Event' : 'Notice';
 
@@ -137,7 +142,10 @@ const noticeToItem = (notice: FeedNotice): InboxItem => {
     : looksLikeEvent(haystack)
       ? 'events'
       : 'notices';
-  const source = (notice.author ?? '').trim() || (notice.category ?? '').trim() || 'DYPIU Administration';
+  // The notice board is the source, not the person who published it: a notice
+  // the admin publishes under their own login must not print that name on every
+  // student's dashboard.
+  const source = NOTICE_SOURCE;
   const sortAt = activeDueAt ?? stamp;
 
   return {
@@ -189,7 +197,7 @@ const notificationToItem = (notification: NotificationItem): InboxItem => {
     : 'notices';
   const urgent = notification.category === 'Urgent';
   const source = isAutoNotice
-    ? 'Notice Board'
+    ? NOTICE_SOURCE
     : NOTIFICATION_SOURCE[notification.category] ?? notification.category;
   const cta = notificationCta(notification.linkUrl);
 
@@ -208,6 +216,44 @@ const notificationToItem = (notification: NotificationItem): InboxItem => {
     ctaPage: cta.ctaPage,
     sortAt: stamp
   };
+};
+
+/** An alert row the portal wrote for a notice, not one an admin typed in the
+ * Notifications screen: the backend either links it to the notice by id
+ * (`source_id`) or writes "New Notice:" into its title. */
+const isNoticeAlert = (notification: NotificationItem) =>
+  Boolean(notification.sourceId) || AUTO_NOTICE_PREFIX.test(notification.title);
+
+/** The title of the notice this alert was generated from. */
+const alertNoticeTitle = (notification: NotificationItem) =>
+  notification.title.replace(AUTO_NOTICE_PREFIX, '').trim().toLowerCase();
+
+/**
+ * A notice generates one alert; the notice itself is the row a student reads.
+ * So an alert is dropped when the notice behind it is not on screen any more —
+ * it was deleted, withdrawn or has expired. The same notice list the inbox is
+ * built from decides this, which is why an alert cannot outlive its notice here
+ * even when the old backend build leaves the alert row in the database.
+ *
+ * With no notice list yet (still loading) every row is kept: hiding alerts for
+ * notices that are still live would be the worse mistake.
+ */
+export const dropStaleNoticeAlerts = (
+  notifications: NotificationItem[] = [],
+  notices: FeedNotice[] = []
+): NotificationItem[] => {
+  if (!Array.isArray(notifications) || !notifications.length) return [];
+  if (!Array.isArray(notices) || !notices.length) return notifications;
+
+  const liveNoticeIds = new Set(notices.map((notice) => String(notice.id)));
+  const liveNoticeTitles = new Set(notices.map((notice) => normaliseTitle(notice.title ?? '')));
+
+  return notifications.filter((notification) => {
+    if (!notification || typeof notification.title !== 'string') return true;
+    if (!isNoticeAlert(notification)) return true;
+    if (notification.sourceId) return liveNoticeIds.has(notification.sourceId);
+    return liveNoticeTitles.has(alertNoticeTitle(notification));
+  });
 };
 
 /**

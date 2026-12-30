@@ -75,6 +75,11 @@ export const normalizeNotifications = (payload: unknown): NotificationItem[] => 
           ? notif.link_url
           : undefined,
       createdAt,
+      sourceId: typeof notif.sourceId === 'string'
+        ? notif.sourceId
+        : typeof notif.source_id === 'string'
+          ? notif.source_id
+          : undefined,
     }];
   });
 };

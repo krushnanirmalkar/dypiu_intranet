@@ -78,6 +78,9 @@ export interface NotificationItem {
   linkUrl?: string;
   /** Raw ISO timestamp from the API – `timestamp` is the human "3h ago" version. */
   createdAt?: string;
+  /** Id of the record (a notice) that generated this alert, when the backend
+   * stored one. Lets the client tell that the notice behind the alert is gone. */
+  sourceId?: string;
 }
 
 export interface ScheduleItem {

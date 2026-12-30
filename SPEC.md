@@ -286,3 +286,42 @@ clear one row right now.
 5. `node tests/adminApi.test.js`, `node --check` on the three files and `npx oxlint` exit clean.
    Not verified by me: the sweep `DELETE` itself — it needs the real PostgreSQL, which is not
    reachable from this machine (`pg` was not installed under `backend/`; installed now).
+
+## 13. A notice must never print the publisher's name, and its leftover alert must not stay (2026-12-30)
+
+**Symptom (student's screenshots)** A fresh notice showed the publisher's own name under the title. After
+deleting it, the row stayed — now labelled "Notice Board" — and older deleted notices were still listed.
+
+**Cause** The inbox takes rows from two lists: live notices (`GET /api/notices`) and alerts
+(`GET /api/notifications`). While a notice is live, its own row wins the title dedup and its source line came
+from `notice.author`, which `createNotice()` defaulted to the signed-in admin's name — so the publisher's name
+appeared on students' dashboards. On delete, the notice row vanished but the alert row it had generated stayed
+in the database (backend build older than §12 — nothing in CI deploys `backend/`), and the alert then took over
+the same row with its own "Notice Board" source. That is why one row changed label instead of disappearing.
+
+**Changes**
+- `src/utils/inboxFeed.ts` — every notice-board row now carries the source **"Notice Board"** (`NOTICE_SOURCE`)
+  instead of `notice.author`. New `dropStaleNoticeAlerts(notifications, notices)` drops an alert the portal
+  generated for a notice (`source_id`, or a "New Notice:" title) when that notice is not in the live notice
+  list — deleted, withdrawn or expired. While the notice is live its own row is the row, so nothing is hidden.
+  With the notices list still loading, every alert is kept.
+- `src/utils/notifications.ts`, `src/types/index.ts` — `sourceId` is carried through the normaliser so an alert
+  can be matched to its notice by id instead of by title.
+- `src/components/MainApp.tsx` — `liveNotifications` = `dropStaleNoticeAlerts(notifications, notices)` now feeds
+  the bell list, the bell badge count and the dashboard inbox, so all three agree.
+- `backend/data/store.js` — `createNotice()` defaults `author` to "University Administration" instead of the
+  publisher's session name (the name is still recorded in the audit log).
+
+**Kept as it was:** the inbox layout, tabs and grouping; the dedup by title; the notice `author` column and the
+"Issued by …" line on the Notice Board card; every alert an admin types in the Notifications screen; the §12
+delete/re-publish/sweep logic in the backend, unchanged.
+
+**Acceptance**
+1. Publish a notice → one row under "Today" with **Notice Board** under the title, not the publisher's name. ✔
+2. Delete it → the row is gone from the inbox, the bell list and the badge count, on the next load (works even
+   while the deployed backend is still the older build). ✔
+3. Rows from notices deleted long ago disappear too, as long as they were generated with a "New Notice:" title
+   or a `source_id`. Older rows with neither cannot be told apart from an admin-typed announcement — clear
+   those from the admin Notifications screen.
+4. `node tests/adminApi.test.js`, `npx tsc -b` and `npx oxlint` on the touched files exit clean.
+   Not verified by me: anything against the real PostgreSQL (unreachable from this machine).

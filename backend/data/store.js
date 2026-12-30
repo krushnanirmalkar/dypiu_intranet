@@ -226,7 +226,9 @@ async function createNotice(noticeData, req) {
     audience: noticeData.audience || "All",
     priority: noticeData.priority || "Medium",
     status: noticeData.status || "published",
-    author: noticeData.author || req?.session?.user?.name || "University Administration",
+    // An official notice is issued by the university, not by the person whose
+    // login happened to be signed in: their own name stays in the audit log.
+    author: noticeData.author || "University Administration",
     publishAt: noticeData.publishAt || now,
     expiresAt: noticeData.expiresAt || null,
     attachmentUrl: noticeData.attachmentUrl || null,
