@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, WifiOff } from 'lucide-react';
 import type { ApplicationItem, NotificationItem, UserProfile, UserRole } from '../types';
 import { mockNotifications } from '../data/mockData';
 import { normalizeNotifications } from '../utils/notifications';
@@ -229,6 +229,12 @@ export const MainApp: React.FC = () => {
   );
 
   const [authLoading, setAuthLoading] = useState(!isPreviewMode && !isLoginPage && !isSignedOutPage);
+  // True when /api/me could not be reached at all (no HTTP answer). That is a
+  // connection problem, not a sign-out, so the app offers a retry instead of
+  // bouncing to Keycloak and demanding the password again.
+  const [authCheckFailed, setAuthCheckFailed] = useState(false);
+  // Bumped by the retry button to run the session check again.
+  const [authRetry, setAuthRetry] = useState(0);
   const [authenticated, setAuthenticated] = useState(isPreviewMode);
   const [authenticatedUser, setAuthenticatedUser] = useState<SessionUser | null>(
     isPreviewMode ? createPreviewSessionUser(DEV_PREVIEW_USER) : null,
@@ -295,8 +301,12 @@ export const MainApp: React.FC = () => {
     }
 
     const checkAuthentication = async () => {
+      // false until an HTTP answer arrives: used to tell a dead connection apart
+      // from an answer that says "there is no portal session".
+      let answered = false;
       try {
         const response = await fetch('/api/me', { method: 'GET', credentials: 'include' });
+        answered = true;
 
         if (response.ok) {
           const data = await response.json() as { authenticated?: unknown; user?: { sub?: unknown; name?: unknown; email?: unknown; picture?: unknown; roles?: unknown; isSuperAdmin?: unknown } };
@@ -328,6 +338,7 @@ export const MainApp: React.FC = () => {
             });
             setCurrentRole(resolvedRole);
             setAuthenticated(true);
+            setAuthCheckFailed(false);
 
             if (isDirectAdminUrl && !hasAdminPortalAccess) {
               window.history.replaceState({}, '', '/');
@@ -336,20 +347,31 @@ export const MainApp: React.FC = () => {
             return;
           }
         }
+        // The server answered and there is no portal session: sign in.
+        setAuthCheckFailed(false);
         setAuthenticated(false);
         setAuthenticatedUser(null);
         setCurrentRole(null);
       } catch {
-        setAuthenticated(false);
-        setAuthenticatedUser(null);
-        setCurrentRole(null);
+        if (!answered) {
+          // fetch() itself rejected — the backend gave no answer at all. That is
+          // a network/server blip, so the session state is left alone and the
+          // retry screen is shown instead of the Keycloak redirect.
+          setAuthCheckFailed(true);
+        } else {
+          // An answer arrived but its body was not a usable session.
+          setAuthCheckFailed(false);
+          setAuthenticated(false);
+          setAuthenticatedUser(null);
+          setCurrentRole(null);
+        }
       } finally {
         setAuthLoading(false);
       }
     };
 
     void checkAuthentication();
-  }, [isSignedOutPage, isLoginPage, isDirectAdminUrl, isPreviewMode]);
+  }, [isSignedOutPage, isLoginPage, isDirectAdminUrl, isPreviewMode, authRetry]);
 
   useEffect(() => {
     if (isSignedOutPage || isLoginPage) return;
@@ -540,6 +562,36 @@ export const MainApp: React.FC = () => {
     );
   }
 
+  if (authCheckFailed) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F3F3F8] px-4 font-sans antialiased text-slate-800">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+          <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0A1328] text-[#00afef] shadow-md">
+            <WifiOff className="h-7 w-7" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-[#393678] font-serif-custom tracking-tight">
+            The intranet is not answering
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 max-w-xs mx-auto">
+            This is a connection problem, not a sign-out. Your session has been kept — try again in a moment.
+          </p>
+          <div className="pt-2">
+            <button
+              onClick={() => {
+                setAuthCheckFailed(false);
+                setAuthLoading(true);
+                setAuthRetry((attempt) => attempt + 1);
+              }}
+              className="w-full rounded-xl bg-[#0A1328] hover:bg-[#152347] py-3 text-xs sm:text-sm font-bold text-white transition-all shadow-md cursor-pointer"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F3F3F8]">
@@ -551,25 +603,29 @@ export const MainApp: React.FC = () => {
     );
   }
 
+  // No portal session. The public pages (Privacy, Terms, Help) stay readable,
+  // and their Back button returns to the portal entry '/' — which re-opens a
+  // session quietly through Keycloak's existing login — instead of naming the
+  // auth endpoint, so a Back click never looks like a forced sign-in.
   if (!authenticated || !authenticatedUser || !currentRole || !currentUser) {
     if (currentNav === 'privacy' || window.location.pathname === '/privacy-policy' || window.location.pathname === '/privacy') {
       return (
         <div className="min-h-screen bg-[#F3F3F8] p-4 sm:p-6 overflow-y-auto">
-          <PrivacyPolicyPage onBack={() => { window.location.href = '/login'; }} />
+          <PrivacyPolicyPage onBack={() => { window.location.href = '/'; }} />
         </div>
       );
     }
     if (currentNav === 'terms' || window.location.pathname === '/terms-and-conditions' || window.location.pathname === '/terms' || window.location.pathname === '/terms-of-service') {
       return (
         <div className="min-h-screen bg-[#F3F3F8] p-4 sm:p-6 overflow-y-auto">
-          <TermsConditionsPage onBack={() => { window.location.href = '/login'; }} />
+          <TermsConditionsPage onBack={() => { window.location.href = '/'; }} />
         </div>
       );
     }
     if (currentNav === 'support' || window.location.pathname === '/contact' || window.location.pathname === '/help' || window.location.pathname === '/support') {
       return (
         <div className="min-h-screen bg-[#F3F3F8] p-4 sm:p-6 overflow-y-auto">
-          <HelpContactPage onBack={() => { window.location.href = '/login'; }} />
+          <HelpContactPage onBack={() => { window.location.href = '/'; }} />
         </div>
       );
     }

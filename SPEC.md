@@ -201,3 +201,38 @@ links (`support` / `dashboard` / `privacy` / `terms` — all resolve to real pag
    "Mark as done"; rows pointing at a real page show that page's name.
 5. Admin portal can still publish an alert and it appears in the bell and the inbox.
 6. `npx tsc -b` and `npx oxlint` exit clean; no new test files.
+
+## 11. Going Back must not cost the password (2026-12-30)
+
+**Reported:** pressing Back from a running session lands on Keycloak's form with *"Please
+re-authenticate to continue."* and the email already filled in.
+
+**Cause:** `GET /login` sent `prompt: "login"` on *every* request, which tells Keycloak to ignore its
+own SSO session and ask for credentials again. The `?reauth=1` that the "Sign in again" button adds
+was never read, so a silent sign-in and a forced one looked identical to Keycloak. The site redirects
+to Keycloak at all because the portal keeps no passwords: `requireAuth` answers 401 without the
+session cookie and `<LoginPage />` starts the OIDC flow.
+
+**Changes**
+- `backend/server.js` (`/login`): `prompt=login` only when `?reauth=1`; otherwise **no** `prompt`, so
+  Keycloak signs a returning user in silently and a first visit still gets the form. `prompt=none` is
+  deliberately not used — with no Keycloak session it answers `error=login_required` to the callback
+  instead of a form, which would break the very first sign-in.
+- `MainApp.tsx`: `/api/me` failures are separated. No HTTP answer (fetch rejected) is a connection
+  problem → "The intranet is not answering" card with **Try again**, session state untouched. An HTTP
+  answer carrying no session is still the normal sign-in path.
+- `MainApp.tsx`: the Back button of the signed-out Privacy / Terms / Help pages goes to `/` (the
+  portal entry) instead of naming `/login`. The signed-in versions already went to the dashboard.
+
+**Kept as it was:** the absolute-session cap and `/signed-out`; "Sign in again", which still sends
+`?reauth=1` and still asks for fresh credentials; `/logout`, which still ends the Keycloak session
+with `id_token_hint`; the admin API's 401 → `/login` (quiet now); `kc_idp_hint=google`; state, nonce
+and PKCE on every attempt.
+
+**Acceptance**
+1. Sign in, then let the portal cookie lapse (or flush the Redis session), press Back → the portal
+   returns without asking the password.
+2. First visit in a fresh browser → Keycloak's login form, not an error page.
+3. Sign out → "Sign in again" → Keycloak asks for the password again.
+4. Stop the backend and reload → the retry card, not Keycloak; start it again and press Try again.
+5. `node --check backend/server.js`, `npx tsc -b` and `npx oxlint` exit clean; no new test files.

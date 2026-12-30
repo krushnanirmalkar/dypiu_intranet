@@ -207,11 +207,20 @@ app.get("/login", (req, res) => {
     code_challenge_method: "S256",
 
     // Skip Keycloak login UI completely
-    kc_idp_hint: "google",
-
-    // Require fresh authentication when a new portal session is created
-    prompt: "login"
+    kc_idp_hint: "google"
   });
+
+  // prompt=login tells Keycloak to ignore its own SSO session and show the
+  // login form again ("Please re-authenticate to continue."), so it is sent
+  // only when a fresh sign-in is genuinely wanted: the "Sign in again" button
+  // on /signed-out. With no prompt at all Keycloak signs a returning user in
+  // from its own session and the portal session is recreated without asking for
+  // the password again, while a first visit still gets the login form. (prompt=
+  // none is deliberately not used: it answers with a login_required error
+  // instead of a form, which would break the very first sign-in.)
+  if (req.query.reauth === "1") {
+    params.set("prompt", "login");
+  }
 
   res.redirect(
     `${ISSUER}/protocol/openid-connect/auth?${params}`
