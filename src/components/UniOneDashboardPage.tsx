@@ -4,6 +4,13 @@ import type { NotificationItem } from '../types';
 import Dock, { type DockItem } from './Dock';
 import { UniOneAssistantModal } from './UniOneAssistantModal';
 import { UniOneChatModal } from './UniOneChatModal';
+import {
+  buildInboxItems,
+  INBOX_GROUPS,
+  type FeedNotice,
+  type InboxCategory,
+  type InboxItem
+} from '../utils/inboxFeed';
 
 export interface AppNotification {
   id: string;
@@ -32,22 +39,18 @@ export interface UniOneApp {
   notifications: AppNotification[];
 }
 
-export type InboxCategory = 'todo' | 'notices' | 'events';
-export type InboxGroup = 'Today' | 'This week' | 'Later';
+export type { InboxCategory, InboxGroup, InboxItem, FeedNotice } from '../utils/inboxFeed';
 
-export interface InboxItem {
-  id: string;
-  title: string;
-  source: string;
-  tag: string;
-  urgent?: boolean;
-  category: InboxCategory;
-  group: InboxGroup;
-  meta: string;
-  body: string;
-  ctaLabel: string;
-  ctaUrl?: string;
-}
+const INBOX_TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'todo', label: 'To do' },
+  { id: 'notices', label: 'Notices' },
+  { id: 'events', label: 'Events' }
+] as const;
+
+const TAB_LABELS: Record<string, string> = Object.fromEntries(
+  INBOX_TABS.map((tab) => [tab.id, tab.label])
+);
 
 const UNIONE_APPS: UniOneApp[] = [
   {
@@ -237,106 +240,7 @@ const UNIONE_APPS: UniOneApp[] = [
   }
 ];
 
-const INBOX_ITEMS: InboxItem[] = [
-  {
-    id: 'elective-todo',
-    title: 'Choose your elective',
-    source: 'JUNO ERP',
-    tag: '5 pm',
-    urgent: true,
-    category: 'todo',
-    group: 'Today',
-    meta: 'JUNO ERP, due today at 5 pm',
-    body: 'Submit your Spring 2026 open elective preferences in JUNO ERP before 5:00 pm today so your allotment is processed in Round 1.',
-    ctaLabel: 'Open JUNO ERP',
-    ctaUrl: 'https://erp.dypiu.ac.in'
-  },
-  {
-    id: 'elective-notice',
-    title: 'Elective choices close today at 5 pm',
-    source: 'Academic Cell',
-    tag: 'New',
-    urgent: true,
-    category: 'notices',
-    group: 'Today',
-    meta: 'Academic Cell · Notice',
-    body: 'Students across all undergraduate tracks must lock their Spring 2026 elective selection by 5:00 pm. Late requests will be routed to remaining seat pools.',
-    ctaLabel: 'Open JUNO ERP',
-    ctaUrl: 'https://erp.dypiu.ac.in'
-  },
-  {
-    id: 'library-hours',
-    title: 'Reading hall stays open until 11 pm',
-    source: 'Central Library',
-    tag: 'New',
-    urgent: true,
-    category: 'notices',
-    group: 'Today',
-    meta: 'Central Library · Notice',
-    body: 'Extended evening hours are active for the main reading hall and quiet study pods from Monday through Saturday until 11:00 pm.',
-    ctaLabel: 'Open Library',
-    ctaUrl: 'https://library.dypiu.ac.in'
-  },
-  {
-    id: 'welcome-address',
-    title: 'Welcome address',
-    source: 'Auditorium',
-    tag: '4 pm',
-    category: 'events',
-    group: 'Today',
-    meta: 'Auditorium · Today at 4:00 pm',
-    body: 'Join the Spring semester welcome address with faculty leads, student council representatives, and club showcases at the main auditorium.',
-    ctaLabel: 'View Timetable',
-    ctaUrl: 'https://timetable.dypiu.ac.in'
-  },
-  {
-    id: 'return-os-book',
-    title: 'Return Operating System Concepts',
-    source: 'Library',
-    tag: 'Fri 15 Jan',
-    category: 'todo',
-    group: 'This week',
-    meta: 'Library · Due Fri 15 Jan',
-    body: 'Your borrowed copy of Operating System Concepts (10th Edition) is due back at the Central Library circulation desk or can be renewed online.',
-    ctaLabel: 'Open Library',
-    ctaUrl: 'https://library.dypiu.ac.in'
-  },
-  {
-    id: 'youth-vision',
-    title: 'Youth Vision: Art for Social Change',
-    source: 'Student Activity Centre',
-    tag: 'Sat 16',
-    category: 'events',
-    group: 'This week',
-    meta: 'Student Activity Centre · Sat 16 Jan',
-    body: 'Campus-wide exhibition and design workshop hosted by Yuva Kala at the Student Activity Centre. Student passes are available at the desk.',
-    ctaLabel: 'Open UniSync',
-    ctaUrl: 'https://teams.microsoft.com'
-  },
-  {
-    id: 'semester-fee',
-    title: 'Pay the semester fee',
-    source: 'Fees and Payments',
-    tag: 'Wed 20 Jan',
-    category: 'todo',
-    group: 'Later',
-    meta: 'Fees and Payments · Due Wed 20 Jan',
-    body: 'Spring 2026 tuition and hostel fee challans are ready. Complete online payment or download your receipt from the Fees and Payments portal.',
-    ctaLabel: 'Open Fees and Payments'
-  },
-  {
-    id: 'placement-orientation',
-    title: 'Placement orientation',
-    source: 'Seminar Hall',
-    tag: 'Thu 21',
-    category: 'events',
-    group: 'Later',
-    meta: 'Seminar Hall · Thu 21 Jan',
-    body: 'Career Development Cell briefing covering summer internship timelines, resume reviews, and upcoming recruiter visits.',
-    ctaLabel: 'Open Placements',
-    ctaUrl: 'https://placements.dypiu.ac.in'
-  }
-];
+// The inbox feed is built at runtime from live notices + notifications – see buildInboxItems().
 
 const CLASSES_TODAY = [
   { time: '9:00', name: 'Data Structures', room: 'Room 302', status: 'done' as const },
@@ -345,7 +249,6 @@ const CLASSES_TODAY = [
   { time: '2:00', name: 'Operating Systems', room: 'Room 210', status: 'upcoming' as const }
 ];
 
-const INBOX_GROUPS: InboxGroup[] = ['Today', 'This week', 'Later'];
 
 interface UniOneDashboardPageProps {
   user?: {
@@ -367,6 +270,8 @@ interface UniOneDashboardPageProps {
   onNavigate?: (page: string) => void;
   showBirthdayProp?: boolean;
   notifications?: NotificationItem[];
+  /** Live published notices from GET /api/notices – feeds the inbox. */
+  notices?: FeedNotice[];
   unreadCount?: number;
   onMarkNotificationsRead?: () => void;
 }
@@ -376,6 +281,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   onNavigate,
   showBirthdayProp = true,
   notifications = [],
+  notices = [],
   unreadCount = 0,
   onMarkNotificationsRead
 }) => {
@@ -519,7 +425,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
     return () => window.removeEventListener('resize', updatePos);
   }, [mayaNudgeVisible, assistantOpen, isCompactViewport]);
   const [activeTab, setActiveTab] = useState<'all' | InboxCategory>('all');
-  const [selectedId, setSelectedId] = useState<string>('elective-todo');
+  const [selectedId, setSelectedId] = useState<string>('');
   const [completedIds, setCompletedIds] = useState<Record<string, boolean>>({});
   const [wished, setWished] = useState(false);
 
@@ -558,9 +464,15 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
     month: 'long'
   });
 
+  /** Live inbox: published notices + the notifications shown in the bell. */
+  const inboxItems = useMemo(
+    () => buildInboxItems(notices, visibleNotifications),
+    [notices, visibleNotifications]
+  );
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return INBOX_ITEMS.filter((item) => {
+    return inboxItems.filter((item) => {
       const matchesTab = activeTab === 'all' || item.category === activeTab;
       const matchesSearch =
         !q ||
@@ -569,7 +481,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
         item.body.toLowerCase().includes(q);
       return matchesTab && matchesSearch;
     });
-  }, [activeTab, searchQuery]);
+  }, [activeTab, searchQuery, inboxItems]);
 
   const filteredApps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -603,12 +515,21 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
   );
 
   const selectedItem =
-    INBOX_ITEMS.find((item) => item.id === selectedId) || filteredItems[0] || INBOX_ITEMS[0];
+    inboxItems.find((item) => item.id === selectedId) || filteredItems[0] || inboxItems[0] || null;
   const selectedApp = UNIONE_APPS.find((app) => app.id === selectedAppId) || null;
-  const isSelectedDone = !!completedIds[selectedItem.id];
+  const isSelectedDone = selectedItem ? !!completedIds[selectedItem.id] : false;
 
   const toggleDone = (id: string) => {
     setCompletedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const openInboxCta = (item: InboxItem) => {
+    if (item.ctaPage) {
+      if (onNavigate) onNavigate(item.ctaPage);
+      else window.location.assign(`/${item.ctaPage}`);
+      return;
+    }
+    if (item.ctaUrl) window.open(item.ctaUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -1078,29 +999,38 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
           ) : (
             <>
               <section className="ui-detail-area" aria-label="Selected inbox item">
-                <div className="ui-detail-meta">{selectedItem.meta}</div>
-                <h1 className="ui-detail-title">{selectedItem.title}</h1>
-                <p className="ui-detail-body">{selectedItem.body}</p>
-                <div className="ui-detail-actions">
-                  <button
-                    type="button"
-                    className="ui-btn-primary"
-                    onClick={() => {
-                      if (selectedItem.ctaUrl) {
-                        window.open(selectedItem.ctaUrl, '_blank', 'noopener,noreferrer');
-                      }
-                    }}
-                  >
-                    {selectedItem.ctaLabel}
-                  </button>
-                  <button
-                    type="button"
-                    className={`ui-btn-secondary ${isSelectedDone ? 'is-done' : ''}`}
-                    onClick={() => toggleDone(selectedItem.id)}
-                  >
-                    {isSelectedDone ? 'Done ✓' : 'Mark as done'}
-                  </button>
-                </div>
+                {selectedItem ? (
+                  <>
+                    <div className="ui-detail-meta">{selectedItem.meta}</div>
+                    <h1 className="ui-detail-title">{selectedItem.title}</h1>
+                    <p className="ui-detail-body">{selectedItem.body}</p>
+                    <div className="ui-detail-actions">
+                      <button
+                        type="button"
+                        className="ui-btn-primary"
+                        onClick={() => openInboxCta(selectedItem)}
+                      >
+                        {selectedItem.ctaLabel}
+                      </button>
+                      <button
+                        type="button"
+                        className={`ui-btn-secondary ${isSelectedDone ? 'is-done' : ''}`}
+                        onClick={() => toggleDone(selectedItem.id)}
+                      >
+                        {isSelectedDone ? 'Done ✓' : 'Mark as done'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="ui-detail-meta">Inbox</div>
+                    <h1 className="ui-detail-title">Nothing to read right now</h1>
+                    <p className="ui-detail-body">
+                      New notices published by the university will appear here as soon as they are
+                      posted.
+                    </p>
+                  </>
+                )}
               </section>
 
               <section className="ui-lower-strip" aria-label="Today's schedule and celebrations">
@@ -1155,14 +1085,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
             </h2>
             <p className="ui-date">{formattedDate}</p>
             <div className="ui-tabs" role="tablist" aria-label="Filter inbox">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'todo', label: 'To do' },
-                  { id: 'notices', label: 'Notices' },
-                  { id: 'events', label: 'Events' }
-                ] as const
-              ).map((tab) => (
+              {INBOX_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -1185,7 +1108,7 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
                 <div key={groupName}>
                   <div className="ui-group-label">{groupName}</div>
                   {items.map((item) => {
-                    const isSelected = !selectedApp && item.id === selectedItem.id;
+                    const isSelected = !selectedApp && !!selectedItem && item.id === selectedItem.id;
                     const isDone = !!completedIds[item.id];
                     return (
                       <button
@@ -1215,7 +1138,11 @@ export const UniOneDashboardPage: React.FC<UniOneDashboardPageProps> = ({
 
             {filteredItems.length === 0 && (
               <div style={{ padding: '24px', fontSize: '14px', color: '#5B6272' }}>
-                No matching items in your inbox.
+                {inboxItems.length === 0
+                  ? 'No notices yet — new notices from the university will appear here.'
+                  : activeTab === 'all'
+                    ? 'No matching items in your inbox.'
+                    : `Nothing in ${TAB_LABELS[activeTab]} right now.`}
               </div>
             )}
           </div>

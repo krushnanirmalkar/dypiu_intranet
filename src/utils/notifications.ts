@@ -69,6 +69,12 @@ export const normalizeNotifications = (payload: unknown): NotificationItem[] => 
       category: mapNotificationTypeToCategory(rawType),
       isRead: false,
       targetRoles: targetAudienceToRoles(rawAudience),
+      linkUrl: typeof notif.linkUrl === 'string'
+        ? notif.linkUrl
+        : typeof notif.link_url === 'string'
+          ? notif.link_url
+          : undefined,
+      createdAt,
     }];
   });
 };

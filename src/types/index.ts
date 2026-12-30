@@ -74,6 +74,10 @@ export interface NotificationItem {
   category: 'Academic' | 'Examination' | 'Event' | 'Achievement' | 'System' | 'Notice' | 'Urgent' | 'Info';
   isRead: boolean;
   targetRoles: UserRole[];
+  /** Where the notification points to, when the backend set a link. */
+  linkUrl?: string;
+  /** Raw ISO timestamp from the API – `timestamp` is the human "3h ago" version. */
+  createdAt?: string;
 }
 
 export interface ScheduleItem {
