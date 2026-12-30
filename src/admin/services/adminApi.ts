@@ -6,6 +6,7 @@ import type {
   AdminPolicy,
   AuditEvent,
   DashboardOverviewResponse,
+  NoticeAudienceOptions,
 } from '../types/admin';
 
 // -------------------------
@@ -385,6 +386,43 @@ export const adminApi = {
     return [];
   },
 
+  /** Years and branches the Google Workspace directory has actually reported,
+   * counted from accounts that signed in within the last 400 days. A directory
+   * that has reported nothing returns two empty lists — the page then explains
+   * why instead of showing an empty box or an invented list. */
+  async fetchNoticeAudienceOptions(): Promise<NoticeAudienceOptions> {
+    const res = await fetchWithDevFallback<Partial<NoticeAudienceOptions>>(
+      '/api/admin/notice-audience',
+      { credentials: 'include' },
+      () => ({ years: [], branches: [] }),
+    );
+    return {
+      years: Array.isArray(res?.years) ? res.years : [],
+      branches: Array.isArray(res?.branches) ? res.branches : [],
+    };
+  },
+
+  /** How many known accounts a year/branch pick would reach. Returns null when
+   * the count could not be read, which the page shows as "unknown" instead of
+   * the misleading 0 a failed request would otherwise appear to mean. */
+  async fetchNoticeReach(years: string[], branches: string[]): Promise<number | null> {
+    const params = new URLSearchParams();
+    if (years.length) params.set('years', years.join(','));
+    if (branches.length) params.set('branches', branches.join(','));
+    const query = params.toString();
+
+    try {
+      const res = await fetchWithDevFallback<{ accounts?: number }>(
+        `/api/admin/notice-audience/reach${query ? `?${query}` : ''}`,
+        { credentials: 'include' },
+      );
+      const accounts = Number(res?.accounts);
+      return Number.isFinite(accounts) && accounts >= 0 ? accounts : null;
+    } catch {
+      return null;
+    }
+  },
+
   async createNotice(notice: Partial<AdminNotice>): Promise<AdminNotice> {
     const newNotice: AdminNotice = {
       id: `notice-${Date.now()}`,
@@ -392,6 +430,8 @@ export const adminApi = {
       content: notice.content || '',
       category: notice.category || 'Academic',
       audience: notice.audience || 'All',
+      audienceYears: notice.audienceYears || [],
+      audienceBranches: notice.audienceBranches || [],
       priority: notice.priority || 'Medium',
       status: notice.status || 'published',
       author: notice.author || 'Super Admin',

@@ -175,12 +175,17 @@ async function removeNoticeNotifications(noticeId, noticeTitle) {
 async function syncNoticeNotification(notice, previousTitle) {
   const previous = String(previousTitle ?? "").trim();
   await db.query(
+    // The year/branch arrays are carried over here too, so editing a targeted
+    // notice cannot leave the bell alert reaching a wider audience than the
+    // notice now has (§14).
     `UPDATE notifications
         SET title = $1, message = $2, target_audience = $3,
-            source_id = COALESCE(source_id, $4)
-      WHERE source_id = $4
-         OR ($5 <> '' AND title = $5)`,
-    [noticeNotificationTitle(notice.title), noticeNotificationMessage(notice), notice.audience, notice.id,
+            audience_years = $4, audience_branches = $5,
+            source_id = COALESCE(source_id, $6)
+      WHERE source_id = $6
+         OR ($7 <> '' AND title = $7)`,
+    [noticeNotificationTitle(notice.title), noticeNotificationMessage(notice), notice.audience,
+     normaliseAudienceList(notice.audienceYears), normaliseAudienceList(notice.audienceBranches), notice.id,
      previous ? noticeNotificationTitle(previous) : ""]
   );
 }
@@ -188,7 +193,7 @@ async function syncNoticeNotification(notice, previousTitle) {
 async function getNotices(filters = {}) {
   const { category, audience, status, checkExpiry } = filters;
   const res = await db.query(
-    `SELECT id, title, content, category, audience, priority, status, author, publish_at AS "publishAt", expires_at AS "expiresAt", attachment_url AS "attachmentUrl", attachment_name AS "attachmentName", attachment_size AS "attachmentSize", created_at AS "createdAt", updated_at AS "updatedAt", created_by AS "createdBy", updated_by AS "updatedBy"
+    `SELECT id, title, content, category, audience, audience_years AS "audienceYears", audience_branches AS "audienceBranches", priority, status, author, publish_at AS "publishAt", expires_at AS "expiresAt", attachment_url AS "attachmentUrl", attachment_name AS "attachmentName", attachment_size AS "attachmentSize", created_at AS "createdAt", updated_at AS "updatedAt", created_by AS "createdBy", updated_by AS "updatedBy"
      FROM notices
      WHERE ($1::text IS NULL OR category = $1)
        AND ($2::text IS NULL OR audience = $2)
@@ -205,12 +210,30 @@ async function getNotices(filters = {}) {
 
 async function getNoticeById(id) {
   const res = await db.query(
-    `SELECT id, title, content, category, audience, priority, status, author, publish_at AS "publishAt", expires_at AS "expiresAt", attachment_url AS "attachmentUrl", attachment_name AS "attachmentName", attachment_size AS "attachmentSize", created_at AS "createdAt", updated_at AS "updatedAt", created_by AS "createdBy", updated_by AS "updatedBy"
+    `SELECT id, title, content, category, audience, audience_years AS "audienceYears", audience_branches AS "audienceBranches", priority, status, author, publish_at AS "publishAt", expires_at AS "expiresAt", attachment_url AS "attachmentUrl", attachment_name AS "attachmentName", attachment_size AS "attachmentSize", created_at AS "createdAt", updated_at AS "updatedAt", created_by AS "createdBy", updated_by AS "updatedBy"
      FROM notices
      WHERE id = $1`,
     [id]
   );
   return res.rows[0] || null;
+}
+
+/** The year/branch audience lists exactly as they are stored (§14): trimmed,
+ * de-duplicated without regard to case, and empty when the publisher selected
+ * nothing — an empty array means "everyone", which is what every notice written
+ * before this feature has. */
+function normaliseAudienceList(value) {
+  const list = Array.isArray(value) ? value : String(value ?? "").split(",");
+  const kept = [];
+
+  for (const entry of list) {
+    const text = String(entry ?? "").trim();
+    if (!text) continue;
+    if (kept.some((existing) => existing.toLowerCase() === text.toLowerCase())) continue;
+    kept.push(text);
+  }
+
+  return kept.slice(0, 20);
 }
 
 async function createNotice(noticeData, req) {
@@ -224,6 +247,10 @@ async function createNotice(noticeData, req) {
     content: noticeData.content.trim(),
     category: noticeData.category || "Academic",
     audience: noticeData.audience || "All",
+    // Year and branch sit on top of the role audience (SPEC.md §14): the arrays
+    // are empty unless the publisher picked some, and then nothing is restricted.
+    audienceYears: normaliseAudienceList(noticeData.audienceYears ?? noticeData.audience_years),
+    audienceBranches: normaliseAudienceList(noticeData.audienceBranches ?? noticeData.audience_branches),
     priority: noticeData.priority || "Medium",
     status: noticeData.status || "published",
     // An official notice is issued by the university, not by the person whose
@@ -241,9 +268,9 @@ async function createNotice(noticeData, req) {
   };
 
   await db.query(
-    `INSERT INTO notices (id, title, content, category, audience, priority, status, author, publish_at, expires_at, attachment_url, attachment_name, attachment_size, created_at, updated_at, created_by, updated_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
-    [newNotice.id, newNotice.title, newNotice.content, newNotice.category, newNotice.audience, newNotice.priority, newNotice.status, newNotice.author, newNotice.publishAt, newNotice.expiresAt, newNotice.attachmentUrl, newNotice.attachmentName, newNotice.attachmentSize, newNotice.createdAt, newNotice.updatedAt, newNotice.createdBy, newNotice.updatedBy]
+    `INSERT INTO notices (id, title, content, category, audience, audience_years, audience_branches, priority, status, author, publish_at, expires_at, attachment_url, attachment_name, attachment_size, created_at, updated_at, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+    [newNotice.id, newNotice.title, newNotice.content, newNotice.category, newNotice.audience, newNotice.audienceYears, newNotice.audienceBranches, newNotice.priority, newNotice.status, newNotice.author, newNotice.publishAt, newNotice.expiresAt, newNotice.attachmentUrl, newNotice.attachmentName, newNotice.attachmentSize, newNotice.createdAt, newNotice.updatedAt, newNotice.createdBy, newNotice.updatedBy]
   );
   await recordAuditEvent(req, "notice.created", "notice", id, `Created notice '${newNotice.title}'`);
 
@@ -254,6 +281,9 @@ async function createNotice(noticeData, req) {
         message: noticeNotificationMessage(newNotice),
         type: "notice",
         targetAudience: newNotice.audience,
+        // The alert must not reach further than the notice it was made for (§14).
+        audienceYears: newNotice.audienceYears,
+        audienceBranches: newNotice.audienceBranches,
         linkUrl: "/notifications",
         sourceId: id
       }, req);
@@ -275,9 +305,11 @@ async function updateNotice(id, updates, req) {
 
   await db.query(
     `UPDATE notices
-     SET title = $1, content = $2, category = $3, audience = $4, priority = $5, status = $6, author = $7, publish_at = $8, expires_at = $9, attachment_url = $10, attachment_name = $11, attachment_size = $12, updated_at = $13, updated_by = $14
-     WHERE id = $15`,
-    [updated.title, updated.content, updated.category, updated.audience, updated.priority, updated.status, updated.author, updated.publishAt, updated.expiresAt, updated.attachmentUrl, updated.attachmentName, updated.attachmentSize, updated.updatedAt, updated.updatedBy, id]
+     SET title = $1, content = $2, category = $3, audience = $4, audience_years = $5, audience_branches = $6, priority = $7, status = $8, author = $9, publish_at = $10, expires_at = $11, attachment_url = $12, attachment_name = $13, attachment_size = $14, updated_at = $15, updated_by = $16
+     WHERE id = $17`,
+    // A request that carries no year/branch (an older admin build) keeps what the
+    // row already had: the merge above leaves the stored arrays in place.
+    [updated.title, updated.content, updated.category, updated.audience, normaliseAudienceList(updated.audienceYears), normaliseAudienceList(updated.audienceBranches), updated.priority, updated.status, updated.author, updated.publishAt, updated.expiresAt, updated.attachmentUrl, updated.attachmentName, updated.attachmentSize, updated.updatedAt, updated.updatedBy, id]
   );
   await recordAuditEvent(req, "notice.updated", "notice", id, `Updated notice '${updated.title}'`);
 
@@ -291,6 +323,8 @@ async function updateNotice(id, updates, req) {
         message: noticeNotificationMessage(updated),
         type: "notice",
         targetAudience: updated.audience,
+        audienceYears: normaliseAudienceList(updated.audienceYears),
+        audienceBranches: normaliseAudienceList(updated.audienceBranches),
         linkUrl: "/notifications",
         sourceId: id
       }, req);
@@ -338,6 +372,104 @@ async function deleteNotice(id, req) {
 // Notifications Methods
 // -------------------------
 
+/**
+ * Records where an account sits in the Google Workspace directory, as the two
+ * values a publisher can address a notice to (SPEC.md §14). Called at login with
+ * whatever the directory service reported; a missing year/branch is stored as
+ * null rather than guessed at, so an unresolved account stays visible as one.
+ */
+async function recordUserAudience(identity = {}) {
+  const address = String(identity.email || "").trim().toLowerCase();
+  if (!address) return null;
+
+  await db.query(
+    `INSERT INTO user_audience (email, org_unit_path, year, branch, batch, seen_at)
+     VALUES ($1, $2, $3, $4, $5, NOW())
+     ON CONFLICT (email) DO UPDATE
+       SET org_unit_path = EXCLUDED.org_unit_path,
+           year = EXCLUDED.year,
+           branch = EXCLUDED.branch,
+           batch = EXCLUDED.batch,
+           seen_at = NOW()`,
+    [
+      address,
+      String(identity.orgUnitPath || "").trim().slice(0, 500) || null,
+      identity.year || null,
+      identity.branch || null,
+      identity.batch || null
+    ]
+  );
+
+  return { email: address, orgUnitPath: identity.orgUnitPath || null, year: identity.year || null, branch: identity.branch || null };
+}
+
+/** What recordUserAudience stored for this account, or null. Lets a session
+ * signed in before this feature was deployed be targeted from its next request,
+ * instead of waiting for that person to sign in again. */
+async function getUserAudience(email) {
+  const address = String(email || "").trim().toLowerCase();
+  if (!address) return null;
+
+  const res = await db.query(
+    `SELECT email, org_unit_path AS "orgUnitPath", year, branch, batch
+     FROM user_audience
+     WHERE email = $1`,
+    [address]
+  );
+  return res.rows[0] || null;
+}
+
+/**
+ * The years and branches the publisher may pick, with how many signed-in
+ * accounts each covers. Built only from what the directory actually reported, so
+ * no list of programmes or batches is written into the app, and a batch that has
+ * stopped signing in drops out on its own.
+ */
+async function getAudienceOptions() {
+  const res = await db.query(
+    `SELECT 'year' AS kind, year AS value, COUNT(*)::int AS accounts
+       FROM user_audience
+      WHERE year IS NOT NULL AND year <> '' AND seen_at > NOW() - INTERVAL '400 days'
+      GROUP BY year
+     UNION ALL
+     SELECT 'branch' AS kind, branch AS value, COUNT(*)::int AS accounts
+       FROM user_audience
+      WHERE branch IS NOT NULL AND branch <> '' AND seen_at > NOW() - INTERVAL '400 days'
+      GROUP BY branch
+     ORDER BY value, kind`,
+    []
+  );
+
+  const years = [];
+  const branches = [];
+
+  for (const row of res.rows) {
+    const entry = { value: row.value, accounts: Number(row.accounts) || 0 };
+    (row.kind === "year" ? years : branches).push(entry);
+  }
+
+  return { years, branches };
+}
+
+/** How many known accounts a given year/branch selection would reach. A hint for
+ * the publisher before they press publish, so it counts what is known today and
+ * says so rather than promising an exact number. */
+async function getAudienceReach(years = [], branches = []) {
+  const yearList = normaliseAudienceList(years).map((entry) => entry.toLowerCase());
+  const branchList = normaliseAudienceList(branches).map((entry) => entry.toLowerCase());
+
+  const res = await db.query(
+    `SELECT COUNT(*)::int AS accounts
+       FROM user_audience
+      WHERE seen_at > NOW() - INTERVAL '400 days'
+        AND (cardinality($1::text[]) = 0 OR LOWER(year) = ANY($1::text[]))
+        AND (cardinality($2::text[]) = 0 OR LOWER(branch) = ANY($2::text[]))`,
+    [yearList, branchList]
+  );
+
+  return Number(res.rows?.[0]?.accounts) || 0;
+}
+
 async function getNotifications(userRoles = null) {
   let allowedAudiences = null;
 
@@ -357,7 +489,7 @@ async function getNotifications(userRoles = null) {
   }
 
   const res = await db.query(
-    `SELECT id, title, message, type, target_audience AS "targetAudience", link_url AS "linkUrl", source_id AS "sourceId", created_at AS "createdAt", created_by AS "createdBy"
+    `SELECT id, title, message, type, target_audience AS "targetAudience", link_url AS "linkUrl", source_id AS "sourceId", audience_years AS "audienceYears", audience_branches AS "audienceBranches", created_at AS "createdAt", created_by AS "createdBy"
      FROM notifications
      WHERE ($1::text[] IS NULL OR target_audience = ANY($1::text[]))
      ORDER BY created_at DESC
@@ -380,14 +512,17 @@ async function createNotification(data, req) {
     targetAudience: data.targetAudience || "All",
     linkUrl: data.linkUrl ? data.linkUrl.trim() : null,
     sourceId: data.sourceId ? String(data.sourceId) : null,
+    // Kept so an alert can never reach further than the record that made it (§14).
+    audienceYears: normaliseAudienceList(data.audienceYears ?? data.audience_years),
+    audienceBranches: normaliseAudienceList(data.audienceBranches ?? data.audience_branches),
     createdAt: now,
     createdBy: actorEmail
   };
 
   await db.query(
-    `INSERT INTO notifications (id, title, message, type, target_audience, link_url, source_id, created_at, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [notif.id, notif.title, notif.message, notif.type, notif.targetAudience, notif.linkUrl, notif.sourceId, notif.createdAt, notif.createdBy]
+    `INSERT INTO notifications (id, title, message, type, target_audience, link_url, source_id, audience_years, audience_branches, created_at, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [notif.id, notif.title, notif.message, notif.type, notif.targetAudience, notif.linkUrl, notif.sourceId, notif.audienceYears, notif.audienceBranches, notif.createdAt, notif.createdBy]
   );
 
   await recordAuditEvent(req, "notification.created", "notification", notif.id, `Created notification '${notif.title}'`);
@@ -638,5 +773,9 @@ module.exports = {
   evaluateUserAccess,
   getNotifications,
   createNotification,
-  deleteNotification
+  deleteNotification,
+  recordUserAudience,
+  getUserAudience,
+  getAudienceOptions,
+  getAudienceReach
 };

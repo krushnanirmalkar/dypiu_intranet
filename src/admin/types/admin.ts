@@ -3,12 +3,30 @@ export type NoticeAudience = 'All' | 'Students' | 'Staff';
 export type NoticePriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 export type NoticeStatus = 'draft' | 'published' | 'archived';
 
+/** One pickable year or branch, with how many accounts the directory has
+ * recently filed under it. Both come from the user_audience table at publish
+ * time, so this list is never hard-coded here. */
+export interface AudienceSegmentOption {
+  value: string;
+  accounts: number;
+}
+
+export interface NoticeAudienceOptions {
+  years: AudienceSegmentOption[];
+  branches: AudienceSegmentOption[];
+}
+
 export interface AdminNotice {
   id: string;
   title: string;
   content: string;
   category: NoticeCategory;
   audience: NoticeAudience;
+  /** Optional narrowing on top of `audience`, read from the Google Workspace
+   * organisational unit at login (SPEC.md §14). An empty list narrows nothing,
+   * which is how every notice published before this feature behaves. */
+  audienceYears?: string[];
+  audienceBranches?: string[];
   priority: NoticePriority;
   status: NoticeStatus;
   author: string;

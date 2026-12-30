@@ -4,6 +4,7 @@ const applications = require("./applications");
 const { requireAuth, requireRole, requireSuperAdmin, requireServicePermission } = require("./middleware/auth");
 const store = require("./data/store");
 const db = require("./db");
+const { parseOrgUnit, segmentMatches } = require("./noticeAudience");
 
 const express = require("express");
 const session = require("express-session");
@@ -124,6 +125,64 @@ const DIRECTORY_LOOKUP_TOKEN =
 if (!CLIENT_SECRET || !SESSION_SECRET) {
   console.error("Missing required environment variables.");
   process.exit(1);
+}
+
+/**
+ * Which year and branch an account belongs to, read from its Google Workspace
+ * organisational-unit path. Uses the directory service that is already deployed
+ * for the profile photo, with the token it already accepts, so this adds no
+ * Google permission and no Keycloak change (SPEC.md §14).
+ *
+ * Returns null rather than throwing: an unreachable service, an account the
+ * directory does not know or a path that names neither year nor branch must
+ * never stop a sign-in. Such an account then sees every notice addressed to
+ * everyone, and is left out of a notice narrowed to one year or branch.
+ */
+async function lookupDirectoryAudience(email) {
+  const address = String(email || "").trim().toLowerCase();
+  if (!address || !DIRECTORY_ROLE_SERVICE_URL || !DIRECTORY_LOOKUP_TOKEN) return null;
+
+  try {
+    const response = await fetch(
+      `${DIRECTORY_ROLE_SERVICE_URL.replace(/\/$/, "")}/resolve`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${DIRECTORY_LOOKUP_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email: address }),
+        signal: AbortSignal.timeout(5000)
+      }
+    );
+
+    if (!response.ok) return null;
+
+    const directoryUser = await response.json();
+    const orgUnitPath =
+      typeof directoryUser?.orgUnitPath === "string" ? directoryUser.orgUnitPath : null;
+    const parsed = parseOrgUnit(orgUnitPath);
+
+    return { orgUnitPath, year: parsed.year, branch: parsed.branch, batch: parsed.batch };
+  } catch (err) {
+    console.warn("Directory audience lookup failed:", err.message);
+    return null;
+  }
+}
+
+/** Keeps the audience so the publisher's year/branch picklists have real values
+ * to offer. A failed write costs only that list and this account's targeting
+ * until its next sign-in, so it is reported and not allowed to fail the login. */
+async function rememberDirectoryAudience(email, audience) {
+  try {
+    await store.recordUserAudience({ email, ...audience });
+  } catch (err) {
+    audit("audience_record_failed", {
+      email: email || null,
+      error: err.message,
+      orgUnitPath: audience?.orgUnitPath || null
+    });
+  }
 }
 
 const JWKS = createRemoteJWKSet(
@@ -374,6 +433,17 @@ app.get("/auth/callback", async (req, res) => {
     }
 
     // -------------------------
+    // Year and branch, for notices addressed to one of them
+    // -------------------------
+
+    // One call per sign-in, awaited so the dashboard's first request already
+    // knows who this is. Null on any failure; see lookupDirectoryAudience.
+    const directoryAudience = await lookupDirectoryAudience(payload.email);
+    if (directoryAudience) {
+      await rememberDirectoryAudience(payload.email, directoryAudience);
+    }
+
+    // -------------------------
     // Create Authenticated Session
     // -------------------------
 
@@ -390,7 +460,13 @@ app.get("/auth/callback", async (req, res) => {
         picture: normalizeProfilePicture(
           payload.picture || accessPayload.picture || userinfoPicture
         ),
-        roles
+        roles,
+        // From the directory, refreshed at every sign-in. The notice and alert
+        // routes filter with these server-side; /api/me also reports them to the
+        // browser, where they are only shown, never used to decide visibility.
+        year: directoryAudience?.year || null,
+        branch: directoryAudience?.branch || null,
+        batch: directoryAudience?.batch || null
       };
 
       req.session.authenticatedAt = Date.now();
@@ -557,16 +633,47 @@ app.get("/api/applications", requireAuth, async (req, res) => {
   });
 });
 
+/**
+ * The year and branch this request's account belongs to, as the audience test
+ * needs it: what the sign-in read from the directory, or — for a session created
+ * before this feature was deployed, or a sign-in whose lookup failed — what that
+ * lookup had stored on an earlier visit. One lookup by primary key, and only for
+ * an account that could be affected by a narrowed notice.
+ */
+async function audienceFor(req) {
+  const user = req.session?.user || {};
+  if (user.year || user.branch || req.audienceRead) return user;
+
+  // Marked on the request, not the session, so nothing extra is stored in Redis.
+  req.audienceRead = true;
+  try {
+    const stored = await store.getUserAudience(user.email);
+    if (stored) {
+      user.year = stored.year || null;
+      user.branch = stored.branch || null;
+      user.batch = stored.batch || null;
+    }
+  } catch (err) {
+    console.warn("Stored audience read failed:", err.message);
+  }
+  return user;
+}
+
 app.get("/api/notices", requireAuth, async (req, res) => {
   const userRoles = req.session.user.roles || [];
   const primaryRole = userRoles.includes("staff") ? "Staff" : "Students";
+  const isAdmin = userRoles.includes("admin") || userRoles.includes("super_admin");
 
   const allNotices = await store.getNotices({ status: "published", checkExpiry: true });
+
+  // Admins see everything, including a notice narrowed to one year or branch, so
+  // they can read what the people they administer will get.
+  const audience = isAdmin ? null : await audienceFor(req);
+
   const notices = allNotices.filter((notice) => {
-    if (notice.audience === "All") return true;
-    if (notice.audience === primaryRole) return true;
-    if (userRoles.includes("admin") || userRoles.includes("super_admin")) return true;
-    return false;
+    if (isAdmin) return true;
+    if (notice.audience !== "All" && notice.audience !== primaryRole) return false;
+    return segmentMatches(audience, notice);
   });
 
   res.json({ notices });
@@ -594,8 +701,19 @@ async function sweepStaleNoticeAlerts() {
 
 app.get("/api/notifications", requireAuth, async (req, res) => {
   const userRoles = req.session.user?.roles || [];
+  const isAdmin = userRoles.includes("admin") || userRoles.includes("super_admin");
+
   await sweepStaleNoticeAlerts();
-  const notifications = await store.getNotifications(userRoles);
+
+  // The rows here are already limited to this account's role audience. Narrowed
+  // by year/branch afterwards so an alert inherits exactly the reach of the
+  // notice that raised it, and can never reach the whole university.
+  const rows = await store.getNotifications(userRoles);
+  const audience = isAdmin ? null : await audienceFor(req);
+  const notifications = isAdmin
+    ? rows
+    : rows.filter((row) => segmentMatches(audience, row));
+
   res.json({ notifications });
 });
 
@@ -646,8 +764,24 @@ app.get("/api/admin/notices", requireServicePermission("notices", "read"), async
   res.json({ notices });
 });
 
+/** The publisher's year/branch selection. Anything that is not a list of short
+ * strings is dropped rather than trusted; an empty list means "no narrowing",
+ * which is also what happens when the field is not sent at all. */
+function noticeSegment(value) {
+  const list = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",")
+      : [];
+
+  return list
+    .map((entry) => String(entry == null ? "" : entry).trim())
+    .filter((entry) => entry && entry.length <= 40)
+    .slice(0, 20);
+}
+
 app.post("/api/admin/notices", requireServicePermission("notices", "write"), async (req, res) => {
-  const { title, content, category, audience, priority, status, publishAt, expiresAt, attachmentUrl, attachmentName, attachmentSize } = req.body || {};
+  const { title, content, category, audience, priority, status, publishAt, expiresAt, attachmentUrl, attachmentName, attachmentSize, audienceYears, audienceBranches } = req.body || {};
 
   if (typeof title !== "string" || !title.trim() || title.trim().length > 300) {
     return res.status(400).json({ error: "Notice title is required and must be under 300 characters." });
@@ -672,6 +806,9 @@ app.post("/api/admin/notices", requireServicePermission("notices", "write"), asy
       content: content.trim(),
       category: validCategories.includes(category) ? category : "Academic",
       audience: validAudiences.includes(audience) ? audience : "All",
+      // On top of the role audience, never instead of it (SPEC.md §14).
+      audienceYears: noticeSegment(audienceYears),
+      audienceBranches: noticeSegment(audienceBranches),
       priority: validPriorities.includes(priority) ? priority : "Medium",
       status: validStatuses.includes(status) ? status : "published",
       author: req.session.user.name || "University Administration",
@@ -701,7 +838,7 @@ app.put("/api/admin/notices/:id", requireServicePermission("notices", "write"), 
     return res.status(404).json({ error: "Notice not found." });
   }
 
-  const { title, content, category, audience, priority, status, publishAt, expiresAt, attachmentUrl, attachmentName, attachmentSize } = req.body || {};
+  const { title, content, category, audience, priority, status, publishAt, expiresAt, attachmentUrl, attachmentName, attachmentSize, audienceYears, audienceBranches } = req.body || {};
 
   const updates = {};
   if (title !== undefined) {
@@ -735,6 +872,8 @@ app.put("/api/admin/notices/:id", requireServicePermission("notices", "write"), 
 
   if (category !== undefined) updates.category = category;
   if (audience !== undefined) updates.audience = audience;
+  if (audienceYears !== undefined) updates.audienceYears = noticeSegment(audienceYears);
+  if (audienceBranches !== undefined) updates.audienceBranches = noticeSegment(audienceBranches);
   if (priority !== undefined) updates.priority = priority;
   if (status !== undefined) updates.status = status;
   if (publishAt !== undefined) updates.publishAt = publishAt;
@@ -752,6 +891,25 @@ app.delete("/api/admin/notices/:id", requireServicePermission("notices", "write"
 
   await store.deleteNotice(req.params.id, req);
   res.json({ success: true, message: "Notice deleted." });
+});
+
+
+// Notice audience picklists — built from the directory, never from a list
+// written into the app, so they show only years and branches that actually
+// signed in during the last year.
+app.get("/api/admin/notice-audience", requireServicePermission("notices", "read"), async (req, res) => {
+  const options = await store.getAudienceOptions();
+  res.json(options);
+});
+
+/** How many known accounts a selection would reach. Counts accounts, not
+ * people, and says so; the publisher sees it as a hint, not a promise. */
+app.get("/api/admin/notice-audience/reach", requireServicePermission("notices", "read"), async (req, res) => {
+  const accounts = await store.getAudienceReach(
+    noticeSegment(req.query.years),
+    noticeSegment(req.query.branches)
+  );
+  res.json({ accounts });
 });
 
 

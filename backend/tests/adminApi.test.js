@@ -2,6 +2,7 @@ const assert = require("assert");
 const db = require("../db");
 const store = require("../data/store");
 const { requireSuperAdmin } = require("../middleware/auth");
+const { segmentMatches } = require("../noticeAudience");
 
 // Helper mock req/res
 function createMockReqRes({ user = null } = {}) {
@@ -52,6 +53,41 @@ function setupDbMock() {
 
   db.initDatabase = async () => true;
 
+  // The notices and notifications doubles read a statement's own column names
+  // instead of counting $1, $2 … by hand. Counting them meant that adding a
+  // column to one INSERT silently filed every later value in the wrong place —
+  // which is what broke this suite once the audience columns were added.
+  const camel = (name) => String(name).replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
+
+  const rowFromInsert = (sql, params) => {
+    const match = sql.match(/INSERT INTO\s+\w+\s*\(([^)]*)\)/i);
+    const columns = match ? match[1].split(",").map((column) => column.trim()) : [];
+    const row = {};
+    columns.forEach((column, index) => {
+      row[camel(column)] = params[index];
+    });
+    return row;
+  };
+
+  const fieldsFromSet = (sql, params) => {
+    const match = sql.match(/SET\s+([\s\S]*?)\s+WHERE/i);
+    const fields = {};
+    if (!match) return fields;
+
+    for (const part of match[1].split(",")) {
+      const [name, holder] = part.split("=").map((piece) => piece.trim());
+      if (name && /^\$\d+$/.test(holder)) {
+        fields[camel(name)] = params[Number(holder.slice(1)) - 1];
+      }
+    }
+    return fields;
+  };
+
+  const idFromWhere = (sql, params) => {
+    const match = sql.match(/WHERE id = \$(\d+)/i);
+    return match ? params[Number(match[1]) - 1] : undefined;
+  };
+
   db.query = async (text, params = []) => {
     const sql = text.trim();
 
@@ -83,9 +119,16 @@ function setupDbMock() {
     }
 
     if (sql.includes("UPDATE notifications")) {
-      const [title, message, targetAudience, sourceId] = params;
+      const { title, message, targetAudience, audienceYears, audienceBranches } = fieldsFromSet(sql, params);
+      // The notice's id is the second-to-last parameter; the title older rows are
+      // matched by is the last one.
+      const sourceId = params[params.length - 2];
+      const previousTitle = params[params.length - 1];
+
       mockStore.notifications = mockStore.notifications.map(n =>
-        (n.type === "notice" && n.sourceId === sourceId ? { ...n, title, message, targetAudience } : n)
+        (n.type === "notice" && (n.sourceId === sourceId || (previousTitle && n.title === previousTitle))
+          ? { ...n, title, message, targetAudience, audienceYears, audienceBranches, sourceId: n.sourceId || sourceId }
+          : n)
       );
       return { rows: [] };
     }
@@ -100,11 +143,7 @@ function setupDbMock() {
     }
 
     if (sql.includes("INSERT INTO notifications")) {
-      const notif = {
-        id: params[0], title: params[1], message: params[2], type: params[3],
-        targetAudience: params[4], linkUrl: params[5], sourceId: params[6],
-        createdAt: params[7], createdBy: params[8]
-      };
+      const notif = rowFromInsert(sql, params);
       mockStore.notifications.unshift(notif);
       return { rows: [notif] };
     }
@@ -175,13 +214,7 @@ function setupDbMock() {
     }
 
     if (sql.includes("INSERT INTO notices")) {
-      const newNotice = {
-        id: params[0], title: params[1], content: params[2], category: params[3],
-        audience: params[4], priority: params[5], status: params[6], author: params[7],
-        publishAt: params[8], expiresAt: params[9], attachmentUrl: params[10],
-        attachmentName: params[11], attachmentSize: params[12], createdAt: params[13],
-        updatedAt: params[14], createdBy: params[15], updatedBy: params[16]
-      };
+      const newNotice = rowFromInsert(sql, params);
       const idx = mockStore.notices.findIndex(n => n.id === newNotice.id);
       if (idx >= 0) mockStore.notices[idx] = newNotice;
       else mockStore.notices.unshift(newNotice);
@@ -189,16 +222,10 @@ function setupDbMock() {
     }
 
     if (sql.includes("UPDATE notices")) {
-      const id = params[14];
+      const id = idFromWhere(sql, params);
       const idx = mockStore.notices.findIndex(n => n.id === id);
       if (idx >= 0) {
-        mockStore.notices[idx] = {
-          ...mockStore.notices[idx],
-          title: params[0], content: params[1], category: params[2], audience: params[3],
-          priority: params[4], status: params[5], author: params[6], publishAt: params[7],
-          expiresAt: params[8], attachmentUrl: params[9], attachmentName: params[10],
-          attachmentSize: params[11], updatedAt: params[12], updatedBy: params[13]
-        };
+        mockStore.notices[idx] = { ...mockStore.notices[idx], ...fieldsFromSet(sql, params) };
       }
       return { rows: idx >= 0 ? [mockStore.notices[idx]] : [] };
     }
@@ -699,6 +726,53 @@ async function runTests() {
     await store.deleteNotification(staffOnlyNotif.id, mockAdminReq);
     await store.deleteNotification(allUserNotif.id, mockAdminReq);
     console.log("  ✓ Route-level audience restrictions verified: Student cannot receive Staff-only notifications and Staff cannot receive Students-only notifications");
+  }
+
+  // 5. Year / Branch narrowing on notices (SPEC.md §14)
+  console.log("\n[5] Testing Year and Branch Notice Narrowing...");
+  {
+    const mockAdminReq = { session: { user: { sub: "admin-1", email: "admin@dypiu.ac.in", roles: ["admin"] } }, ip: "127.0.0.1", method: "POST", path: "/api/admin/notices" };
+    const base = { title: "Y3 CSE Lab Slots", content: "Msg", category: "Academic", audience: "Students", priority: "Medium", status: "published" };
+    const targeted = await store.createNotice({ ...base, audienceYears: ["Y3"], audienceBranches: ["CSE"] }, mockAdminReq);
+    const legacy = await store.createNotice(base, mockAdminReq);
+
+    assert.deepStrictEqual(targeted.audienceYears, ["Y3"], "createNotice must store the years the publisher picked");
+    assert.deepStrictEqual(targeted.audienceBranches, ["CSE"], "createNotice must store the branches the publisher picked");
+    assert.deepStrictEqual([legacy.audienceYears, legacy.audienceBranches], [[], []], "a notice published with no selection stays open to everyone");
+
+    // This is the very test GET /api/notices applies once the role check passes.
+    const sees = (user, notice) => segmentMatches(user, notice);
+    assert.ok(sees({ roles: ["student"], year: "Y3", branch: "CSE" }, targeted), "a Y3 CSE student must see the notice");
+    assert.ok(!sees({ roles: ["student"], year: "Y3", branch: "AIML" }, targeted), "a Y3 student of another branch must not see it");
+    assert.ok(!sees({ roles: ["student"], year: "Y2", branch: "CSE" }, targeted), "a CSE student of another year must not see it");
+    assert.ok(!sees({ roles: ["student"], year: null, branch: null }, targeted), "an unclassified student is held back rather than leaked the notice");
+    assert.ok(sees({ roles: ["staff"], year: null, branch: "CSE" }, targeted), "staff carry no year, so a matching branch still admits them");
+    assert.ok(sees({ roles: ["student"], year: null, branch: null }, legacy), "an unclassified student still sees every untargeted notice");
+
+    // The alert made for a notice may never reach further than the notice itself.
+    const pairedAlert = (await store.getNotifications(["student"])).find((n) => n.sourceId === targeted.id);
+    assert.ok(pairedAlert, "publishing a notice must create its bell alert");
+    assert.deepStrictEqual([pairedAlert.audienceYears, pairedAlert.audienceBranches], [["Y3"], ["CSE"]], "the alert must carry the same narrowing as its notice");
+
+    // Round trip through the notices table: the second update re-reads the row
+    // the first one wrote, so a dropped column would show up as a lost year.
+    await store.updateNotice(targeted.id, { audienceBranches: ["CSE", "AIML"] }, mockAdminReq);
+    const afterBranch = await store.getNoticeById(targeted.id);
+    assert.deepStrictEqual([afterBranch.audienceYears, afterBranch.audienceBranches], [["Y3"], ["CSE", "AIML"]], "an edit must keep the arrays it was not given");
+    assert.ok(sees({ roles: ["student"], year: "Y3", branch: "AIML" }, afterBranch), "widening the branch list must admit the new branch");
+
+    const widened = await store.updateNotice(targeted.id, { audienceYears: [], audienceBranches: [] }, mockAdminReq);
+    assert.deepStrictEqual([widened.audienceYears, widened.audienceBranches], [[], []], "clearing both lists must open the notice again");
+    assert.ok(sees({ roles: ["student"], year: "Y2", branch: "AIML" }, widened), "once opened, any student sees it");
+
+    const noticeAlerts = (await store.getNotifications(["student"])).filter((n) => n.sourceId === targeted.id || n.sourceId === legacy.id);
+    await store.deleteNotice(targeted.id, mockAdminReq);
+    await store.deleteNotice(legacy.id, mockAdminReq);
+    const leftovers = await store.getNotifications(["student"]);
+    noticeAlerts.forEach((alert) => {
+      assert.ok(!leftovers.some((n) => n.id === alert.id), `deleting a notice must delete alert '${alert.title}' with it`);
+    });
+    console.log("  ✓ Year and branch narrowing verified: stored, filtered, widened, and its alert cleaned up with the notice");
   }
 
   console.log("\n==========================================");

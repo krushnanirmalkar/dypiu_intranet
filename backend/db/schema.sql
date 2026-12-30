@@ -109,3 +109,34 @@ CREATE INDEX IF NOT EXISTS idx_policies_status ON policies (status);
 CREATE INDEX IF NOT EXISTS idx_applications_enabled ON applications (enabled);
 CREATE INDEX IF NOT EXISTS idx_notifications_created ON notifications (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notifications_source ON notifications (source_id);
+
+-- ---------------------------------------------------------------------------
+-- Notices addressed to a year or a branch (SPEC.md §14)
+-- 'audience' above stays exactly as it was and still decides the role. These two
+-- arrays are the additional restriction on top of it, and an empty array means
+-- "everyone", so every notice published before this feature behaves as before.
+-- ---------------------------------------------------------------------------
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS audience_years TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS audience_branches TEXT[] NOT NULL DEFAULT '{}';
+
+-- The alert a notice generates has to carry the same restriction, otherwise a
+-- notice meant for one branch would alert the whole university.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS audience_years TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS audience_branches TEXT[] NOT NULL DEFAULT '{}';
+
+-- Where each account sat in the Google Workspace directory the last time it
+-- signed in, split into the year and branch a publisher picks from. Rewritten on
+-- every login, so a promoted or renamed batch drops out by itself. This is also
+-- what the publisher's "reaches N accounts" hint counts, so no year or branch
+-- list is ever hard-coded in the app.
+CREATE TABLE IF NOT EXISTS user_audience (
+  email VARCHAR(255) PRIMARY KEY,
+  org_unit_path VARCHAR(500),
+  year VARCHAR(20),
+  branch VARCHAR(120),
+  batch VARCHAR(20),
+  seen_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_audience_year ON user_audience (year);
+CREATE INDEX IF NOT EXISTS idx_user_audience_branch ON user_audience (branch);

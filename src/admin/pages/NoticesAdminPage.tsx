@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   Archive,
+  Building2,
   Clock,
   ExternalLink,
   Eye,
   FileText,
+  GraduationCap,
   Megaphone,
   Paperclip,
   Pencil,
@@ -13,11 +15,14 @@ import {
   Search,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import type {
   AdminNotice,
+  AudienceSegmentOption,
   NoticeAudience,
+  NoticeAudienceOptions,
   NoticeCategory,
   NoticePriority,
   NoticeStatus,
@@ -27,6 +32,130 @@ import { adminApi } from '../services/adminApi';
 interface NoticesAdminPageProps {
   initialOpenCreate?: boolean;
 }
+
+/** A TEXT[] column arrives as an array, but a seeded or hand-edited row can
+ * arrive as the Postgres literal "{Y3,CSE}". Both mean one list. */
+const toSegmentList = (value: string[] | string | undefined | null): string[] => {
+  if (Array.isArray(value)) return value.map((entry) => String(entry).trim()).filter(Boolean);
+  if (typeof value === 'string') {
+    return value
+      .replace(/^\{|\}$/g, '')
+      .split(',')
+      .map((entry) => entry.replace(/^"|"$/g, '').trim())
+      .filter(Boolean);
+  }
+  return [];
+};
+
+const isSameSegment = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Order- and case-insensitive fingerprint of a year/branch selection, so the
+ * reach count on screen can be checked against the chips that produced it. */
+const reachKeyOf = (years: string[], branches: string[]) =>
+  [...years, ...branches].map((entry) => entry.toLowerCase()).sort().join('|');
+
+/**
+ * The one honest sentence under the pickers. It says "accounts", never
+ * "students": user_audience counts sign-ins, and the same person with two
+ * accounts is counted twice. A null reach (the count could not be read) is
+ * reported as unknown instead of as the misleading 0.
+ */
+function reachCopy(audience: NoticeAudience, reach: number | null): string {
+  if (reach === null) return 'Reach unknown — the account counts could not be read just now.';
+  if (reach > 0) {
+    return `Reaches ~${reach} known account${reach === 1 ? '' : 's'}, counted from accounts that signed in within the last 400 days.`;
+  }
+  return audience === 'Students'
+    ? 'Reaches 0 known accounts — no student in the directory is classified this way yet, so nobody would receive it.'
+    : 'Reaches 0 known student accounts — nobody in the directory is classified this way yet, so only staff would receive it.';
+}
+
+/** The year and branch labels a stored notice carries, in that order. Empty for
+ * an untargeted notice, which is most of them. */
+function previewSegments(notice: AdminNotice): string[] {
+  return [...toSegmentList(notice.audienceYears), ...toSegmentList(notice.audienceBranches)];
+}
+
+interface SegmentChipPickerProps {
+  label: string;
+  icon: React.ReactNode;
+  options: AudienceSegmentOption[];
+  selected: string[];
+  onToggle: (value: string) => void;
+  onClear: () => void;
+}
+
+/**
+ * Optional multi-select for one year/branch dimension. Nothing pressed means
+ * "do not narrow", which is exactly how every notice published before this
+ * feature behaves, so opening an old notice and saving it changes nothing.
+ */
+const SegmentChipPicker: React.FC<SegmentChipPickerProps> = ({ label, icon, options, selected, onToggle, onClear }) => {
+  // A value stored on an older notice stays visible even if the directory no
+  // longer reports it, so editing such a notice cannot silently retarget it.
+  const rows = [...options];
+  selected.forEach((value) => {
+    if (!rows.some((option) => isSameSegment(option.value, value))) rows.push({ value, accounts: 0 });
+  });
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-[#D5E2F0] bg-[#F8FBFF]/60 p-3">
+        <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#232C3B]">
+          {icon}
+          <span>{label}</span>
+        </div>
+        <p className="mt-1 text-[10px] font-medium leading-relaxed text-[#64748B]">
+          No {label.toLowerCase()} reported by the Google Workspace directory yet. These values are read
+          from each account&apos;s organisational unit when it signs in, so a notice cannot be narrowed this
+          way until accounts appear here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#232C3B]">
+        {icon}
+        <span>{label}</span>
+        {selected.length > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="ml-auto text-[10px] font-bold text-blue-600 hover:text-blue-700"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${label} — select any number`}>
+        {rows.map((option) => {
+          const active = selected.some((value) => isSameSegment(value, option.value));
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onToggle(option.value)}
+              title={`${option.accounts} known account${option.accounts === 1 ? '' : 's'} in the directory`}
+              className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold transition ${
+                active
+                  ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
+                  : 'border-[#D5E2F0] bg-white text-[#2F3C50] hover:border-blue-300 hover:bg-blue-50/60'
+              }`}
+            >
+              {option.value}
+              <span className={`ml-1 font-semibold ${active ? 'text-blue-100' : 'text-[#94A3B8]'}`}>
+                {option.accounts}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
 
 export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenCreate = false }) => {
   const [notices, setNotices] = useState<AdminNotice[]>([]);
@@ -50,6 +179,15 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<NoticeCategory>('Academic');
   const [audience, setAudience] = useState<NoticeAudience>('All');
+  // Optional year/branch narrowing, read from the Google Workspace organisational
+  // unit at login (SPEC.md §14). Both empty = no narrowing.
+  const [audienceYears, setAudienceYears] = useState<string[]>([]);
+  const [audienceBranches, setAudienceBranches] = useState<string[]>([]);
+  const [audienceOptions, setAudienceOptions] = useState<NoticeAudienceOptions>({ years: [], branches: [] });
+  /** The last count read, tagged with the selection it belongs to: a reply that
+   * no longer matches the chips on screen is not shown. `accounts` is null when
+   * the count itself could not be read. */
+  const [reach, setReach] = useState<{ key: string; accounts: number | null } | null>(null);
   const [priority, setPriority] = useState<NoticePriority>('Medium');
   const [status, setStatus] = useState<NoticeStatus>('published');
 
@@ -59,6 +197,13 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
   const [attachmentSize, setAttachmentSize] = useState('');
   const [ttlOption, setTtlOption] = useState<'never' | '7' | '30' | '90' | 'custom'>('never');
   const [customExpiryDate, setCustomExpiryDate] = useState('');
+
+  // Derived during render, never stored: the chips are the only source of truth
+  // about who this notice is narrowed to.
+  const isNarrowed = audienceYears.length > 0 || audienceBranches.length > 0;
+  const currentReachKey = reachKeyOf(audienceYears, audienceBranches);
+  // undefined = no count for this selection yet, null = the count failed to load.
+  const reachAccounts = isNarrowed && reach && reach.key === currentReachKey ? reach.accounts : undefined;
 
   const loadNotices = async () => {
     setLoading(true);
@@ -73,9 +218,51 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
     }
   };
 
+  /** Never fetched from a hard-coded list: the chips show what the directory
+   * has reported, so a branch the college never created cannot be offered. */
+  const loadAudienceOptions = async () => {
+    try {
+      setAudienceOptions(await adminApi.fetchNoticeAudienceOptions());
+    } catch {
+      // The picker falls back to its explanatory empty state.
+      setAudienceOptions({ years: [], branches: [] });
+    }
+  };
+
   useEffect(() => {
     void loadNotices();
+    void loadAudienceOptions();
   }, []);
+
+  // "Reaches ~N accounts" is a hint recomputed as the publisher picks, so a
+  // click does not fire five requests; it stays quiet while nothing is picked.
+  useEffect(() => {
+    if (!isModalOpen || !isNarrowed) return undefined;
+
+    const key = currentReachKey;
+    let stale = false;
+    const timer = window.setTimeout(() => {
+      void adminApi.fetchNoticeReach(audienceYears, audienceBranches).then((accounts) => {
+        // Tagged with the selection it counted, so a late answer for an earlier
+        // click is ignored rather than shown against the wrong chips.
+        if (!stale) setReach({ key, accounts });
+      });
+    }, 300);
+
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [isModalOpen, isNarrowed, currentReachKey, audienceYears, audienceBranches]);
+
+  const toggleSegment = (kind: 'year' | 'branch', value: string) => {
+    const setter = kind === 'year' ? setAudienceYears : setAudienceBranches;
+    setter((current) =>
+      current.some((entry) => isSameSegment(entry, value))
+        ? current.filter((entry) => !isSameSegment(entry, value))
+        : [...current, value]
+    );
+  };
 
   const openCreateModal = () => {
     setEditingNotice(null);
@@ -83,6 +270,9 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
     setContent('');
     setCategory('Academic');
     setAudience('All');
+    setAudienceYears([]);
+    setAudienceBranches([]);
+    setReach(null);
     setPriority('Medium');
     setStatus('published');
     setAttachmentUrl('');
@@ -100,6 +290,9 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
     setContent(n.content);
     setCategory(n.category);
     setAudience(n.audience);
+    setAudienceYears(toSegmentList(n.audienceYears));
+    setAudienceBranches(toSegmentList(n.audienceBranches));
+    setReach(null);
     setPriority(n.priority);
     setStatus(n.status);
     setAttachmentUrl(n.attachmentUrl || '');
@@ -190,6 +383,8 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
           content: content.trim(),
           category,
           audience,
+          audienceYears,
+          audienceBranches,
           priority,
           status,
           expiresAt: calculatedExpiry,
@@ -203,6 +398,8 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
           content: content.trim(),
           category,
           audience,
+          audienceYears,
+          audienceBranches,
           priority,
           status,
           expiresAt: calculatedExpiry,
@@ -387,7 +584,22 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
                           {n.category}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-medium text-[#2F3C50]">{n.audience}</td>
+                      <td className="px-4 py-3.5">
+                        <div className="font-medium text-[#2F3C50]">{n.audience}</div>
+                        {previewSegments(n).length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {previewSegments(n).map((value, index) => (
+                              <span
+                                key={`${value}-${index}`}
+                                className="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700"
+                                title="Limited to this year or branch, read from the Google Workspace directory"
+                              >
+                                {value}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3.5 space-y-1">
                         <div>
                           <button
@@ -625,6 +837,52 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
               </div>
             </div>
 
+            {/* Year / Branch narrowing, on top of the role audience above */}
+            <div className="rounded-xl border border-[#D5E2F0] bg-[#F8FBFF]/60 p-3.5 space-y-3">
+              <div className="text-xs font-bold text-[#232C3B]">
+                Narrow by year or branch
+                <span className="ml-1 font-semibold text-[#64748B]">(optional)</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <SegmentChipPicker
+                  label="Academic Year"
+                  icon={<GraduationCap className="h-3.5 w-3.5 text-[#475569]" />}
+                  options={audienceOptions.years}
+                  selected={audienceYears}
+                  onToggle={(value) => toggleSegment('year', value)}
+                  onClear={() => setAudienceYears([])}
+                />
+                <SegmentChipPicker
+                  label="Branch"
+                  icon={<Building2 className="h-3.5 w-3.5 text-[#475569]" />}
+                  options={audienceOptions.branches}
+                  selected={audienceBranches}
+                  onToggle={(value) => toggleSegment('branch', value)}
+                  onClear={() => setAudienceBranches([])}
+                />
+              </div>
+
+              <div className="flex items-start gap-1.5 rounded-xl border border-[#D5E2F0] bg-white p-2.5">
+                <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#475569]" />
+                <div className="space-y-0.5">
+                  <p className={`text-[10px] font-bold ${reachAccounts === null || reachAccounts === 0 ? 'text-amber-700' : 'text-[#475569]'}`}>
+                    {!isNarrowed
+                      ? 'No year or branch selected — this notice reaches the whole audience chosen above, as it always has.'
+                      : reachAccounts === undefined
+                        ? 'Counting the accounts that match this selection…'
+                        : reachCopy(audience, reachAccounts)}
+                  </p>
+                  {audience !== 'Students' && audienceYears.length > 0 && (
+                    <p className="text-[10px] font-medium text-[#64748B]">
+                      Staff organisational units carry no year, so a year only narrows students; staff whose
+                      branch matches still receive this notice.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-[#232C3B] mb-1">Priority</label>
@@ -693,6 +951,12 @@ export const NoticesAdminPage: React.FC<NoticesAdminPageProps> = ({ initialOpenC
             <h3 className="text-lg font-black text-[#232C3B]">{previewNotice.title}</h3>
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#64748B]">
               <span>Target: {previewNotice.audience}</span>
+              {previewSegments(previewNotice).length > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-bold text-blue-700">{previewSegments(previewNotice).join(' · ')}</span>
+                </>
+              )}
               <span>·</span>
               <span>Category: {previewNotice.category}</span>
               <span>·</span>

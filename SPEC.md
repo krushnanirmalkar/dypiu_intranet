@@ -325,3 +325,85 @@ delete/re-publish/sweep logic in the backend, unchanged.
    those from the admin Notifications screen.
 4. `node tests/adminApi.test.js`, `npx tsc -b` and `npx oxlint` on the touched files exit clean.
    Not verified by me: anything against the real PostgreSQL (unreachable from this machine).
+
+## 14. Notices to a selected year or branch, from the Google Workspace OU (2026-12-31)
+
+**Goal.** An admin publishing a notice can additionally pick "3rd year" and/or "CSE", and only students in
+that year/branch see it. Role targeting (All / Students / Staff) is unchanged and stays the first filter.
+
+**Who is affected.** Students (they see fewer notices), staff (never affected — staff OUs carry no year),
+publishers (two new optional fields), admins (see everything, as today).
+
+### Where year and branch come from
+
+`infra/keycloak/directory-role-service/server.js` already reads `user.orgUnitPath` from the Google Admin SDK
+at every login (line 265) and returns it from `POST /resolve` (line 279), then flattens it to
+student/staff (lines 47-67). Nothing downstream ever sees the path.
+
+**Decision — no identity-layer changes.** Instead of rebuilding the Keycloak authenticator jar, adding a
+user attribute, a protocol mapper and realm roles, the intranet backend calls the *already deployed*
+`POST /resolve` once at login with the internal `DIRECTORY_LOOKUP_TOKEN` and keeps the result. That needs
+**no new Google scope** (`/resolve` runs on `admin.directory.user.readonly`, already delegated), no Keycloak
+restart and no Java build. If the lookup fails, login still succeeds and the user simply has no year/branch.
+
+### Naming is configuration, never code
+
+I do not know the college's OU names and will not guess them. `backend/noticeAudience.js` turns any path
+into `{year, branch, batch}` with a documented heuristic, and every rule can be overridden by env, so the
+real OU dump tunes config, not code:
+
+| Input segment | Becomes |
+| --- | --- |
+| `Year 3`, `Y3`, `3rd Year`, `Sem 5`, `III` | `year = "Y3"` |
+| `2023`, `Batch 2023`, `2023-27` | `batch = "2023"`; also `year` when `CURRENT_ACAD_YEAR` is set |
+| `CSE`, `AIML`, `Mechanical`, `ECE` … (the deepest segment that is none of the above, and not a container word such as `Students`, `Faculty`, `BTech`, `UG`, `School`, `Department`) | `branch` |
+| `/Students` only (flat OU) | `year = null`, `branch = null` — no targeting possible, see edge cases |
+
+Env: `DIRECTORY_ROLE_SERVICE_URL`, `DIRECTORY_LOOKUP_TOKEN`, `CURRENT_ACAD_YEAR`, `OU_YEAR_MAP`,
+`OU_BRANCH_MAP` (JSON aliases that fold `CS`→`CSE` etc.), `OU_STOP_WORDS`. Defaults work for the common
+`/Students/<degree>/<branch>/<year>` shape.
+
+### Data
+
+`notices` keeps `audience` exactly as it is and gains two optional arrays, added with the file's existing
+self-migrating pattern (`schema.sql:104`): `audience_years TEXT[]`, `audience_branches TEXT[]`
+(`'{}'` = no restriction). New small table `user_audience(email, org_unit_path, year, branch, batch,
+seen_at)`, upserted at login — it is what the admin dropdowns list and what "reaches N accounts" counts,
+so neither is ever hard-coded.
+
+### Rule
+
+A user sees a notice when: (`audience` matches their role **or** they are admin)
+**and** (`audience_years` empty **or** their year is in it)
+**and** (`audience_branches` empty **or** their branch is in it). Matching is case-insensitive and alias-
+folded. Alerts generated for a targeted notice inherit both arrays and are filtered server-side.
+
+### Publisher UI
+
+Two multi-select chips under the existing Audience dropdown in `NoticesAdminPage.tsx`: **Year** and
+**Branch**. Empty selection = everyone (default, so nothing published today changes). Both show a live
+"reaches ~N accounts" line from the counts in `user_audience`; a directory that has not reported any OU yet
+shows an explanatory empty state instead of an empty box. Existing layout, spacing and colours only.
+
+### Edge cases
+
+- Directory unreachable / student outside an OU → no year, no branch: they see unrestricted notices only.
+  Deliberately over-restrictive: a notice meant for one branch must never leak to the whole university.
+- A notice targeted to a year the admin cannot classify nobody into still saves and lists normally, with
+  "reaches 0 accounts" shown in the publisher's own colour for a warning.
+- Staff and admin OUs carry no year: staff always pass the year test and admin sees everything (as today).
+- Renamed OUs: `user_audience` is rewritten at every login, and the dropdowns list only values seen in the
+  last 400 days, so a renamed batch drops out on its own.
+- Existing notices have both arrays `'{}'` after migration, so today's behaviour is byte-for-byte unchanged.
+
+### Acceptance
+
+1. `node tests/noticeAudience.test.js` — the parse table above, alias folding, and the match rule each pass.
+2. Publish "all students" → every student still sees it, exactly as before the change.
+3. Publish to Y3 + CSE → a Y3-CSE student sees it; a Y3-AIML and a Y2-CSE student do not, on the dashboard,
+   the Notice Board and the bell.
+4. A student whose login could not be resolved sees unrestricted notices and nothing else.
+5. An admin with no OU data still sees all notices, and can still publish without touching the new fields.
+6. `npx tsc -b`, `npx oxlint` on the touched files and `node backend/tests/adminApi.test.js` exit clean.
+7. Not verifiable from this machine: the real OU paths, the live `/resolve` call and PostgreSQL — I will say
+   "not verified" rather than assume those.
