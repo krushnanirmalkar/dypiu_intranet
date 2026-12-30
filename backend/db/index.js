@@ -58,12 +58,24 @@ async function initDatabase() {
   }
 }
 
+/**
+ * Deletes the user-side "New Notice: …" alerts whose notice is gone.
+ *
+ * Deliberately NOT filtered on notifications.type: the cascade that writes these
+ * rows has changed shape a few times, and rows written by an older build can
+ * carry the default type ('info') or no type at all. A row is an orphan when the
+ * notice it points at (source_id) no longer exists, or — for the older rows that
+ * predate source_id — when no notice carries the title this alert was generated
+ * from. Either way the notice is gone, so the alert must go with it.
+ *
+ * Safe to call as often as needed (startup and just before the feed is read):
+ * it is one indexed DELETE and it never throws.
+ */
 async function removeOrphanedNoticeNotifications() {
   try {
-    const res = await pool.query(
+    const res = await query(
       `DELETE FROM notifications n
-        WHERE n.type = 'notice'
-          AND (
+        WHERE (
                 (n.source_id IS NOT NULL AND NOT EXISTS
                   (SELECT 1 FROM notices src WHERE src.id = n.source_id))
              OR (n.source_id IS NULL AND n.title LIKE 'New Notice:%' AND NOT EXISTS
@@ -279,5 +291,6 @@ async function seedDefaultData() {
 module.exports = {
   pool,
   query,
-  initDatabase
+  initDatabase,
+  removeOrphanedNoticeNotifications
 };

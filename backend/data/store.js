@@ -152,25 +152,36 @@ const noticeNotificationMessage = (notice) =>
  *  notice deleted (or unpublished) in the publisher portal stops showing on the
  *  user's dashboard, bell and notifications page. Matches on source_id for rows
  *  stored after that column existed, and falls back on the exact generated
- *  title so older rows are cleaned up too. */
+ *  title so older rows are cleaned up too. No filter on `type`: the rows this
+ *  must catch were written by builds that labelled them differently, and a row
+ *  is a generated notice alert if it says so in its own title or source_id. */
 async function removeNoticeNotifications(noticeId, noticeTitle) {
   const title = String(noticeTitle ?? "").trim();
   await db.query(
     `DELETE FROM notifications
-      WHERE type = 'notice'
-        AND (source_id = $1 OR ($2 <> '' AND title = $2))`,
+      WHERE source_id = $1
+         OR ($2 <> '' AND title = $2)`,
     [noticeId || null, title ? noticeNotificationTitle(title) : ""]
   );
 }
 
 /** Keeps the generated notification's wording in step with edits to the notice,
- *  so the dashboard inbox never shows a stale copy of a renamed notice. */
-async function syncNoticeNotification(notice) {
+ *  so the dashboard inbox never shows a stale copy of a renamed notice.
+ *
+ *  previousTitle is the title the alert was generated from. Rows stored before
+ *  notices were linked by id are found by that title and back-filled with the
+ *  source_id while they are being renamed, so from that edit on they follow the
+ *  notice by id — and a later delete cannot miss them. */
+async function syncNoticeNotification(notice, previousTitle) {
+  const previous = String(previousTitle ?? "").trim();
   await db.query(
     `UPDATE notifications
-        SET title = $1, message = $2, target_audience = $3
-      WHERE type = 'notice' AND source_id = $4`,
-    [noticeNotificationTitle(notice.title), noticeNotificationMessage(notice), notice.audience, notice.id]
+        SET title = $1, message = $2, target_audience = $3,
+            source_id = COALESCE(source_id, $4)
+      WHERE source_id = $4
+         OR ($5 <> '' AND title = $5)`,
+    [noticeNotificationTitle(notice.title), noticeNotificationMessage(notice), notice.audience, notice.id,
+     previous ? noticeNotificationTitle(previous) : ""]
   );
 }
 
@@ -270,6 +281,9 @@ async function updateNotice(id, updates, req) {
 
   if (updated.status === "published" && existing.status !== "published") {
     try {
+      // Re-publishing after a withdrawal (or after a withdrawal that an older
+      // build failed to clean up) must leave exactly one alert, not two.
+      await removeNoticeNotifications(id, existing.title);
       await createNotification({
         title: noticeNotificationTitle(updated.title),
         message: noticeNotificationMessage(updated),
@@ -282,9 +296,10 @@ async function updateNotice(id, updates, req) {
       console.error("Failed to auto-create notice notification:", err.message);
     }
   } else if (updated.status === "published") {
-    // Still published: keep the copy users are looking at in step with the edit.
+    // Still published: keep the copy users are looking at in step with the edit,
+    // and link it by id if it predates the link.
     try {
-      await syncNoticeNotification(updated);
+      await syncNoticeNotification(updated, existing.title);
     } catch (err) {
       console.error("Failed to sync notice notification:", err.message);
     }
@@ -340,7 +355,7 @@ async function getNotifications(userRoles = null) {
   }
 
   const res = await db.query(
-    `SELECT id, title, message, type, target_audience AS "targetAudience", link_url AS "linkUrl", created_at AS "createdAt", created_by AS "createdBy"
+    `SELECT id, title, message, type, target_audience AS "targetAudience", link_url AS "linkUrl", source_id AS "sourceId", created_at AS "createdAt", created_by AS "createdBy"
      FROM notifications
      WHERE ($1::text[] IS NULL OR target_audience = ANY($1::text[]))
      ORDER BY created_at DESC

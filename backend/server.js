@@ -577,8 +577,24 @@ app.get("/api/policies", requireAuth, async (req, res) => {
   res.json({ policies });
 });
 
+/** A notice deleted in the publisher portal must disappear from this feed at
+ *  once. Alerts left behind by deletions made before this build (they have no
+ *  source_id, or were labelled with another type) are cleared here, on the way
+ *  to the very screen that would otherwise still show them — so the fix takes
+ *  effect on deploy, without a restart or anyone running SQL. One indexed
+ *  DELETE, throttled to once a minute however often the dashboard reloads, and
+ *  it never throws. */
+let lastNoticeSweep = 0;
+async function sweepStaleNoticeAlerts() {
+  const now = Date.now();
+  if (now - lastNoticeSweep < 60000) return;
+  lastNoticeSweep = now;
+  await db.removeOrphanedNoticeNotifications();
+}
+
 app.get("/api/notifications", requireAuth, async (req, res) => {
   const userRoles = req.session.user?.roles || [];
+  await sweepStaleNoticeAlerts();
   const notifications = await store.getNotifications(userRoles);
   res.json({ notifications });
 });

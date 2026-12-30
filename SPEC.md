@@ -236,3 +236,53 @@ and PKCE on every attempt.
 3. Sign out → "Sign in again" → Keycloak asks for the password again.
 4. Stop the backend and reload → the retry card, not Keycloak; start it again and press Try again.
 5. `node --check backend/server.js`, `npx tsc -b` and `npx oxlint` exit clean; no new test files.
+
+## 12. A deleted notice must vanish from the bell, the same minute (2026-12-30)
+
+**Reported:** notices deleted in Notice Management are still listed on the dashboard — the
+"Notifications" panel and the "Today" inbox both keep showing *New Notice: testing testing* and
+*New Notice: test*, while the admin list has only the two seeded notices.
+
+**Cause.** What the dashboard shows is a row in `notifications`, not the notice itself. Deleting a
+notice deletes its own row and *should* delete the alert it generated, but the cleanup introduced at
+16:01 today matches only rows written by that same build:
+- `removeNoticeNotifications()` required `type = 'notice'` **and** (`source_id = <notice>` **or** an
+  exact title match); `removeOrphanedNoticeNotifications()` at startup required `type = 'notice'` too.
+- Alerts generated before 16:01 have `source_id IS NULL` (the column linkage arrived with that
+  commit). Deletions performed in that window — including these two test notices — matched nothing,
+  and the startup sweep only runs at boot, so on a server that has not restarted the rows are
+  permanent.
+- Two further holes on the same path: renaming a notice older than the linkage leaves its alert on
+  the old title, so the later delete (which matches the *current* title) misses it; and re-publishing
+  after a withdrawal that an older build failed to clean up adds a second identical alert.
+
+**Changes**
+- `backend/db/index.js` — `removeOrphanedNoticeNotifications()` no longer filters on `type`: a row is
+  an orphan when the notice behind `source_id` is gone, or (rows predating `source_id`) when no notice
+  carries the title the alert was generated from. Now exported, and it uses the shared `query()`
+  helper.
+- `backend/data/store.js` — `removeNoticeNotifications()` and `syncNoticeNotification()` dropped the
+  same `type = 'notice'` gate. `syncNoticeNotification(notice, previousTitle)` finds a legacy alert by
+  its old title and back-fills `source_id` (`COALESCE`), so one edit moves it onto id matching for
+  good. Re-publishing clears leftovers before creating the alert, so a notice never has two.
+  `getNotifications()` now returns `source_id` as `sourceId`.
+- `backend/server.js` — `GET /api/notifications` calls `sweepStaleNoticeAlerts()` first: the orphan
+  sweep runs on the way to the screen that shows them, throttled to once a minute. This is what makes
+  already-orphaned rows disappear when this build deploys, with no restart and no one running SQL.
+
+**Kept as it was:** the notice table and its delete route; the "New Notice: <title>" wording and its
+one-wording helper; the auto-alert on publish, on re-publish and its removal on withdraw; audience
+filtering and `LIMIT 100` on the feed; the admin Notifications screen, which is the manual way to
+clear one row right now.
+
+**Acceptance**
+1. Publish a test notice → it appears in the bell. Delete it in Notice Management → reload the
+   dashboard → gone from the panel, the bell count and the notifications page.
+2. Publish, rename while published, delete → no leftover alert (the rename re-linked it).
+3. Withdraw, re-publish → exactly one alert, not two.
+4. On the deployed server, the two surviving *New Notice: test* / *New Notice: testing testing* rows
+   disappear on the next dashboard load after this build is live (or immediately, from the admin
+   Notifications screen).
+5. `node tests/adminApi.test.js`, `node --check` on the three files and `npx oxlint` exit clean.
+   Not verified by me: the sweep `DELETE` itself — it needs the real PostgreSQL, which is not
+   reachable from this machine (`pg` was not installed under `backend/`; installed now).
